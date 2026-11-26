@@ -8,7 +8,7 @@ The application source was searched for the BLOB variables and Vercel Blob SDK u
 | --- | --- | --- |
 | SITE_URL, SITE_INDEXABLE | Build and runtime | Actual target HTTPS origin; false during staging; rebuild at launch |
 | APP_ORIGIN | Runtime | Exact target origin for admin request checks |
-| ADMIN_PASSWORD, ADMIN_SESSION_SECRET | Runtime secret | ADMIN_PASSWORD value is unavailable from Vercel; set a fresh password and session secret securely before launch. The historical cookie file contained only an expired Vercel `_vercel_sso_nonce`, not the site's `admin_session`; no production password rotation is indicated solely by that file. Keep the staged deletion and do not rewrite public history without separate approval. |
+| ADMIN_PASSWORD, ADMIN_SESSION_SECRET | Runtime secret | ADMIN_PASSWORD value is unavailable from Vercel; set a fresh password and session secret securely before launch. The historical cookie file contained only an expired Vercel `_vercel_sso_nonce`, not the site's `admin_session`; no production password rotation is indicated solely by that file. Its deletion is committed locally in `f2a792b`, not pushed; do not rewrite public history without separate approval. |
 | CONTENT_STORE, STORAGE_PROVIDER | Runtime | spaces |
 | SPACES_BUCKET, SPACES_ENDPOINT, SPACES_REGION | Runtime | Bravo-owned private bucket, actual region/endpoint |
 | SPACES_ACCESS_KEY_ID, SPACES_SECRET_ACCESS_KEY | Runtime secret | Scoped Bravo key, never gym credentials |

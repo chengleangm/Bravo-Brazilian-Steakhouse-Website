@@ -2,7 +2,7 @@
 
 ## Latest security checkpoint — 26 November 2026
 
-The public history contains `cookies_admin.txt` in three commits. Metadata-only inspection of all three versions found one Netscape HttpOnly `_vercel_sso_nonce`, with expiry 12 July 2026; there was no Bravo `admin_session` cookie in that file. Treat the exposed nonce as compromised, but it was already expired. The local copy has been removed and the staged deletion remains. No production password/session rotation is indicated solely by this artifact.
+The public history contains `cookies_admin.txt` in three commits. Metadata-only inspection of all three versions found one Netscape HttpOnly `_vercel_sso_nonce`, with expiry 12 July 2026; there was no Bravo `admin_session` cookie in that file. Treat the exposed nonce as compromised, but it was already expired. The local copy has been removed; its deletion is in local commit `f2a792b` and has not been pushed. No production password/session rotation is indicated solely by this artifact.
 
 The legacy `origin/main` auth code uses `ADMIN_PASSWORD` as the `admin_session` cookie value. If an actual admin credential is ever confirmed exposed, rotate Vercel's production `ADMIN_PASSWORD` and deploy the verified current production `main` revision; all admin sessions will be invalidated and administrators must sign in again. Do not deploy the migration branch to Vercel for this purpose. The DigitalOcean target must use a fresh `ADMIN_PASSWORD` and independent `ADMIN_SESSION_SECRET`.
 

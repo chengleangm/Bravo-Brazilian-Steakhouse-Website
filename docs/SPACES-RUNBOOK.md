@@ -107,7 +107,7 @@ The DigitalOcean control panel supplies the actual app hostname and domain DNS r
 
 ## Legacy cookie finding and safe authentication response
 
-The public history contains `cookies_admin.txt` in three commits. Metadata-only inspection found one Netscape HttpOnly `_vercel_sso_nonce`, expiring 12 July 2026; it is not the site's `admin_session` and no admin password was found in the file. Treat the nonce as compromised, but it was already expired. The local copy is removed and the current-branch deletion is staged. No production password rotation is indicated solely by this artifact.
+The public history contains `cookies_admin.txt` in three commits. Metadata-only inspection found one Netscape HttpOnly `_vercel_sso_nonce`, expiring 12 July 2026; it is not the site's `admin_session` and no admin password was found in the file. Treat the nonce as compromised, but it was already expired. The local copy is removed; its deletion is in local commit `f2a792b`, not pushed. No production password rotation is indicated solely by this artifact.
 
 The legacy auth code in `origin/main` sets `admin_session` equal to `ADMIN_PASSWORD`. If a real site-admin cookie/password is separately confirmed exposed:
 
@@ -124,7 +124,7 @@ For an approved history purge, first freeze repository writes and create a priva
 
 ## Secure Git preparation and GitHub deployment policy
 
-The local `.gitignore` excludes `.env*`, `backups/`, `.migration-tests/`, logs and `cookies*.txt`. The expired nonce file is removed locally, and its deletion is staged. Its previous public history has not been rewritten. Do not rotate Vercel's admin password solely because of that expired nonce.
+The local `.gitignore` excludes `.env*`, `backups/`, `.migration-tests/`, logs and `cookies*.txt`. The expired nonce file is removed locally, and its deletion is committed locally in `f2a792b`. Its previous public history has not been rewritten. Do not rotate Vercel's admin password solely because of that expired nonce.
 
 Before a future commit, review without printing secret contents:
 
