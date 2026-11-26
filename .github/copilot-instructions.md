@@ -4,6 +4,8 @@ Read `AGENTS.md`, `CLAUDE.md`, `docs/MIGRATION_MASTER_PROMPT.md`, `docs/MIGRATIO
 
 Use the migration branch and `.do/app.yaml`. Bravo uses its own DigitalOcean account with $5 App Platform + $5 Spaces, no separately paid database. Secrets/backups/cookies must not enter Git or logs. Client content stays in private Spaces, never application files. No deploy/startup seed or reset. Local test storage must be isolated. Paid provisioning, DNS cutover and deletion require approval. Update handover/status after each significant task and before stopping.
 
+Latest Preview check (27 November 2026): Preview has production R2 credential names and `ADMIN_PASSWORD`, but no `ADMIN_SESSION_SECRET`, so current admin writes fail closed. Preview is not fully isolated because production-backed reads remain possible. Never use Preview for admin edits or add its session secret; before future Preview deploys, remove production R2/admin credentials from Preview scope and set `CONTENT_READ_ONLY=true`. See `docs/HANDOVER.md` for the owner-approval gate, existing deployment handling, and rotation plan. Do not change Vercel settings or remove deployments without approval.
+
 ## Publication checkpoint — 27 November 2026
 
 - The owner authorized and the migration branch was published to `origin/migration/digitalocean-spaces`; `main` was not changed. Review [docs/HANDOVER.md](../docs/HANDOVER.md) for the latest GitHub Actions and Vercel Preview status before continuing.

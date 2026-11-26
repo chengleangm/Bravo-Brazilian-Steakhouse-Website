@@ -8,6 +8,10 @@ Preserve all pre-existing uncommitted work. Work on the migration branch, never 
 
 After every significant task, update status and handover with exact results, remaining work, blockers and next commands. Record limitations honestly. The master prompt contains the full requirements and client instructions. Do not create conflicting architecture documents; the old proposals are historical.
 
+## Vercel Preview isolation checkpoint — 27 November 2026
+
+The latest Preview deployments have production R2 credential names and `ADMIN_PASSWORD` in scope, but no `ADMIN_SESSION_SECRET`; the current admin session validation and write routes therefore fail closed. Treat Preview as not fully isolated because production R2 reads remain possible. Do not use Preview for admin edits or configure its session secret. Before future Preview deployments, remove production R2/admin credentials from Preview and set `CONTENT_READ_ONLY=true`; existing deployments may retain old environment snapshots. Exact approval-gated steps and rotation guidance are in `docs/HANDOVER.md` and `docs/ENVIRONMENT_INVENTORY.md`. Do not modify Vercel settings or remove deployments without approval.
+
 ## Publication checkpoint — 27 November 2026
 
 - The owner authorized and the migration branch was published to `origin/migration/digitalocean-spaces`; `main` was not changed. Review [docs/HANDOVER.md](docs/HANDOVER.md) for the latest GitHub Actions and Vercel Preview status before continuing.

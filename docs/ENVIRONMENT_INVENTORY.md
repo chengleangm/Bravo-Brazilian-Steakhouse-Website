@@ -1,5 +1,23 @@
 # Environment inventory
 
+## Vercel Preview isolation check — 27 November 2026
+
+Names-only `vercel env ls preview` confirmed that `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`, and `ADMIN_PASSWORD` are assigned to Preview. `ADMIN_SESSION_SECRET`, `CONTENT_READ_ONLY`, `STORAGE_PROVIDER`, and `CONTENT_STORE` were not listed. No values were read.
+
+The current Preview application cannot create a signed admin session without `ADMIN_SESSION_SECRET`; `validAdminSession()` fails closed when it is absent. Middleware and route-level checks protect admin writes, including the direct upload route. Unauthenticated probes to the three newest Preview URLs returned HTTP 401, but the response could not be attributed conclusively to Vercel deployment protection versus application middleware. Do not use those probes alone as proof of the application-layer guard.
+
+This is not full storage isolation: Preview still has production R2 credentials and can potentially read production-backed content. Do not use Preview for admin editing or add `ADMIN_SESSION_SECRET` there. Before future Preview deployments, remove production R2/admin credentials from Preview scope and set `CONTENT_READ_ONLY=true`; existing deployments may retain their environment snapshot, so changing project variables alone may not revoke their credentials. No Vercel setting or Production deployment was changed.
+
+### Approval-gated containment procedure
+
+In Vercel project `bravo-brazilian-steakhouse-website` → **Settings → Environment Variables**, remove the **Preview** target only from `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`, and `ADMIN_PASSWORD`; preserve their existing Production targets. Add `CONTENT_READ_ONLY=true` to Preview only and keep `ADMIN_SESSION_SECRET` absent until Preview is connected exclusively to isolated storage. Verify names and targets using `vercel env ls preview` and a names-only Production listing; do not read values. Then create a fresh safe Preview deployment and verify it has no production storage variables.
+
+The latest checked Preview URLs were `bravo-brazilian-steakhouse-website-jatn6tksf.vercel.app`, `bravo-brazilian-steakhouse-website-aam5wm6b1.vercel.app`, and `bravo-brazilian-steakhouse-website-f4gubbh8w.vercel.app`; re-list before acting. Existing deployments may retain their environment snapshots. Check project Preview Deployment Protection and restrict access to team members if available, but recognize that protection does not revoke embedded credentials. Deletion of old Preview deployments requires explicit owner approval.
+
+For Preview write testing, use a separate private Spaces bucket with a bucket-scoped key, `STORAGE_PROVIDER=spaces`, `CONTENT_READ_ONLY=true` by default, and distinct Preview admin credentials. Never point Preview at production R2 or the production Spaces bucket.
+
+If old deployments cannot be retired or there is evidence of credential exfiltration, ask for separate approval to rotate. For R2, create a replacement least-privilege key for the production bucket, update Production-only R2 key variables, redeploy the verified live `main` revision, verify normal pages/admin without changing content, then revoke the old key. If `ADMIN_PASSWORD` itself is confirmed exposed, replace the Production value and deploy the verified live `main` revision; administrators must reauthenticate, but public pages remain available. Do not rotate or modify Production settings as part of this Preview-only preparation.
+
 ## 27 November 2026 deployment checkpoint
 
 The migration branch is published. Its push produced a Vercel Preview deployment; the latest Production deployment remained the prior production release. The migration branch must not be treated as a production deployment.
