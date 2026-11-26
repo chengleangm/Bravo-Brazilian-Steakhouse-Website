@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { AdminLayout, Toast, Modal, Field, input, btnPrimary, btnSecondary } from '../components/AdminLayout'
+import { fetchAdminJson } from '../components/adminStorage'
 
 type MenuItem = { name: string; description: string; price: string; image: string }
 type TeamMember = { id: number; name: string; title: string; description: string; image: string }
@@ -28,9 +29,9 @@ export default function AdminMenu() {
   const teamFileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    fetch('/api/admin/menu-items').then(r => r.json()).then(d => {
+    fetchAdminJson<Partial<MenuItems>>('/api/admin/menu-items').then(d => {
       setData({ alacarte: d.alacarte ?? [], grillCuts: d.grillCuts ?? [], teamMembers: d.teamMembers ?? [] })
-    })
+    }).catch(() => {})
   }, [])
 
   async function save(updated: MenuItems) {

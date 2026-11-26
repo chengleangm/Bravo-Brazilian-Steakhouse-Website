@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AdminLayout, Toast, btnPrimary, btnSecondary } from '../components/AdminLayout'
 import { uploadAdminFile } from '../components/upload'
+import { fetchAdminJson } from '../components/adminStorage'
 
 type ShortVideo = { url: string; title: string }
 
@@ -23,8 +24,7 @@ export default function AdminShortVideos() {
   const fileRefs = useRef<Record<number, HTMLInputElement | null>>({})
 
   useEffect(() => {
-    fetch('/api/admin/short-videos')
-      .then(r => r.json())
+    fetchAdminJson<ShortVideo[]>('/api/admin/short-videos')
       .then(d => { if (Array.isArray(d)) setVideos(d) })
       .catch(() => {})
   }, [])

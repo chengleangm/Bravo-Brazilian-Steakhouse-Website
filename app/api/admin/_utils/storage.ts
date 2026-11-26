@@ -1,4 +1,6 @@
 import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { readDocument, writeDocument } from '../../../lib/database';
+import { requireAdmin } from './authorize';
 
 const requiredR2Envs = [
   'R2_BUCKET_NAME',
@@ -8,6 +10,19 @@ const requiredR2Envs = [
 ];
 
 export function getR2Env() {
+  if (process.env.CONTENT_STORE === 'spaces' && process.env.STORAGE_PROVIDER !== 'spaces') {
+    throw new Error('CONTENT_STORE=spaces requires STORAGE_PROVIDER=spaces');
+  }
+  if (process.env.STORAGE_PROVIDER === 'spaces') {
+    return {
+      bucket: process.env.SPACES_BUCKET,
+      endpoint: process.env.SPACES_ENDPOINT,
+      accessKeyId: process.env.SPACES_ACCESS_KEY_ID,
+      secretAccessKey: process.env.SPACES_SECRET_ACCESS_KEY,
+      publicUrl: process.env.SPACES_PUBLIC_URL,
+      sessionToken: undefined,
+    };
+  }
   const endpoint = process.env.R2_ENDPOINT || process.env.R2_URL;
   const accessKeyId = process.env.R2_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY_ID;
   const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY || process.env.AWS_SECRET_ACCESS_KEY;
@@ -22,11 +37,15 @@ export function getR2Env() {
     accessKeyId,
     secretAccessKey,
     publicUrl,
+    sessionToken: process.env.R2_SESSION_TOKEN,
   };
 }
 
 export function getMissingR2EnvVars() {
   const { bucket, endpoint, accessKeyId, secretAccessKey } = getR2Env();
+  if (process.env.STORAGE_PROVIDER === 'spaces') {
+    return [!bucket && 'SPACES_BUCKET', !endpoint && 'SPACES_ENDPOINT', !accessKeyId && 'SPACES_ACCESS_KEY_ID', !secretAccessKey && 'SPACES_SECRET_ACCESS_KEY'].filter(Boolean) as string[];
+  }
 
   return requiredR2Envs.filter((name) => {
     if (name === 'R2_BUCKET_NAME') return !bucket;
@@ -40,6 +59,9 @@ export function getMissingR2EnvVars() {
 export function buildPublicObjectUrl(pathname: string) {
   const { publicUrl, bucket, endpoint } = getR2Env();
   const cleanPathname = pathname.replace(/^\/+/, '');
+  if (process.env.STORAGE_PROVIDER === 'spaces' && !publicUrl) {
+    return `/media/${cleanPathname.split('/').map(encodeURIComponent).join('/')}`;
+  }
 
   if (publicUrl) {
     return `${publicUrl.replace(/\/$/, '')}/${cleanPathname}`;
@@ -71,19 +93,42 @@ function hasR2() {
   return getMissingR2EnvVars().length === 0;
 }
 
-function getS3Client() {
-  const { bucket, endpoint, accessKeyId, secretAccessKey } = getR2Env();
+export function getS3Client() {
+  if (process.env.NODE_ENV !== 'production' && process.env.ALLOW_REMOTE_STORAGE_IN_DEVELOPMENT !== 'true') return null;
+  const { bucket, endpoint, accessKeyId, secretAccessKey, sessionToken } = getR2Env();
   if (!bucket || !endpoint || !accessKeyId || !secretAccessKey) return null;
   return new S3Client({
     endpoint,
-    region: 'auto',
-    credentials: { accessKeyId, secretAccessKey },
+    region: process.env.STORAGE_PROVIDER === 'spaces' ? (process.env.SPACES_REGION || 'sgp1') : 'auto',
+    credentials: { accessKeyId, secretAccessKey, sessionToken },
     forcePathStyle: true,
   });
 }
 
+function isMissingObjectError(error: unknown) {
+  if (!error || typeof error !== 'object') return false;
+  const candidate = error as {
+    name?: unknown;
+    Code?: unknown;
+    code?: unknown;
+    $metadata?: { httpStatusCode?: unknown };
+  };
+
+  if (candidate.name === 'NoSuchBucket' || candidate.Code === 'NoSuchBucket' || candidate.code === 'NoSuchBucket') {
+    return false;
+  }
+
+  return (
+    candidate.name === 'NoSuchKey' ||
+    candidate.Code === 'NoSuchKey' ||
+    candidate.code === 'NoSuchKey' ||
+    (candidate.name === 'NotFound' &&
+      candidate.$metadata?.httpStatusCode === 404)
+  );
+}
+
 async function streamToString(body: unknown): Promise<string> {
-  if (!body) return '';
+  if (!body) throw new Error('R2 returned an empty object body');
   if (typeof body === 'string') return body;
   if (typeof (body as any).text === 'function') return await (body as any).text();
   if (typeof (body as any).arrayBuffer === 'function') {
@@ -132,6 +177,7 @@ async function streamToString(body: unknown): Promise<string> {
 }
 
 export async function readBlobJson(blobName: string, localJsonPath: string): Promise<unknown> {
+  if (process.env.CONTENT_STORE === 'postgres' && (process.env.NODE_ENV === 'production' || process.env.ALLOW_REMOTE_STORAGE_IN_DEVELOPMENT === 'true')) return readDocument(blobName);
   const client = getS3Client();
   if (client) {
     const { bucket } = getR2Env();
@@ -143,16 +189,32 @@ export async function readBlobJson(blobName: string, localJsonPath: string): Pro
         }),
       );
       const raw = await streamToString(result.Body);
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
+      if (!raw.trim()) throw new Error(`R2 object config/${blobName}.json is empty`);
+      return JSON.parse(raw);
+    } catch (error) {
+      if (isMissingObjectError(error)) return null;
+      throw error;
     }
   }
 
   if (process.env.NODE_ENV !== 'production') {
     const { promises: fs } = await import('fs');
     const path = await import('path');
-    const raw = await fs.readFile(path.join(process.cwd(), localJsonPath), 'utf8');
+    let raw: string;
+    try {
+      raw = await fs.readFile(path.join(process.cwd(), localJsonPath), 'utf8');
+    } catch (error) {
+      if (
+        error &&
+        typeof error === 'object' &&
+        'code' in error &&
+        error.code === 'ENOENT'
+      ) {
+        return null;
+      }
+      throw error;
+    }
+    if (!raw.trim()) throw new Error(`Local JSON file ${localJsonPath} is empty`);
     return JSON.parse(raw);
   }
 
@@ -166,15 +228,29 @@ export async function writeBlobJson(
   localJsonPath: string,
   body: unknown,
 ): Promise<void> {
+  await requireAdmin();
+  if (process.env.CONTENT_STORE === 'postgres' && (process.env.NODE_ENV === 'production' || process.env.ALLOW_REMOTE_STORAGE_IN_DEVELOPMENT === 'true')) return writeDocument(blobName, body);
   const client = getS3Client();
   if (client) {
     const { bucket } = getR2Env();
+    // Preserve the previous saved document before replacing this section.
+    // Failure to archive must fail the save, never silently discard history.
+    if (process.env.CONTENT_STORE === 'spaces') {
+      try {
+        const previous = await client.send(new GetObjectCommand({ Bucket: bucket!, Key: `config/${blobName}.json` }));
+        await client.send(new PutObjectCommand({
+          Bucket: bucket!, Key: `revisions/${blobName}/${Date.now()}-${crypto.randomUUID()}.json`,
+          Body: await streamToString(previous.Body), ContentType: 'application/json', ACL: 'private',
+        }));
+      } catch (error) { if (!isMissingObjectError(error)) throw error; }
+    }
     await client.send(
       new PutObjectCommand({
         Bucket: bucket!,
         Key: `config/${blobName}.json`,
         Body: JSON.stringify(body),
         ContentType: 'application/json; charset=utf-8',
+        ACL: 'private',
       }),
     );
     return;

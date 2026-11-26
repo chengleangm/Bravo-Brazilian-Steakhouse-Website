@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { AdminLayout, Toast, btnPrimary } from '../components/AdminLayout'
+import { fetchAdminJson } from '../components/adminStorage'
 
 type Stat = { value: string; label: string }
 
@@ -40,8 +41,7 @@ export default function AdminHeroContent() {
   const [toast, setToast] = useState('')
 
   useEffect(() => {
-    fetch('/api/admin/hero-content')
-      .then(r => r.json())
+    fetchAdminJson<Partial<HeroContent>>('/api/admin/hero-content')
       .then(d => setData({ ...DEFAULT, ...d }))
       .catch(() => {})
   }, [])

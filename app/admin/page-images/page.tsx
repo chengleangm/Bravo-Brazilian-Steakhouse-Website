@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { AdminLayout, Toast, input, btnPrimary, btnSecondary, btnDanger } from '../components/AdminLayout'
+import { fetchAdminJson } from '../components/adminStorage'
 
 type PageImages = {
   homeHero: string
@@ -93,10 +94,9 @@ export default function AdminPageImages() {
   const extraFileRefs = useRef<Record<string, HTMLInputElement | null>>({})
 
   useEffect(() => {
-    fetch('/api/admin/page-images', { cache: 'no-store' })
-      .then(r => r.json())
+    fetchAdminJson<Partial<PageImages>>('/api/admin/page-images')
       .then(d => {
-        const data = d as Partial<PageImages>
+        const data = d
         setImages({
           homeHero: data.homeHero ?? '',
           homeHeroSlides: Array.isArray(data.homeHeroSlides)
@@ -121,8 +121,7 @@ export default function AdminPageImages() {
       .catch(() => {})
 
     for (const page of EXTRA_PAGES) {
-      fetch(EXTRA_API[page], { cache: 'no-store' })
-        .then(r => r.json())
+      fetchAdminJson<{ heroImage?: string }>(EXTRA_API[page])
         .then(d => {
           setExtraHeroes(prev => ({
             ...prev,
@@ -151,7 +150,7 @@ export default function AdminPageImages() {
     const url = EXTRA_API[page]
     const heroImage = extraHeroes[page].heroImage
     try {
-      const current = await fetch(url, { cache: 'no-store' }).then(r => r.json())
+      const current = await fetchAdminJson<Record<string, unknown>>(url)
       const res = await fetch(url, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },

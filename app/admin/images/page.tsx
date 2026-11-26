@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { AdminLayout, Toast, Modal, Field, input, btnPrimary, btnSecondary } from '../components/AdminLayout'
+import { fetchAdminJson } from '../components/adminStorage'
 
 type StripImage = { src: string; alt: string }
 type Dish = { title: string; description: string; price: string; image: string }
@@ -24,7 +25,7 @@ export default function AdminImagesPage() {
   const dishFileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    fetch('/api/admin/site-images').then(r => r.json()).then(setData)
+    fetchAdminJson<SiteImagesData>('/api/admin/site-images').then(setData).catch(() => {})
   }, [])
 
   async function save(updated: SiteImagesData) {

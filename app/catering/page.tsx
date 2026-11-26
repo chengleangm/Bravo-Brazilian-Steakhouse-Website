@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Header } from '../components/Header'
 import { Footer } from '../components/Footer'
@@ -13,6 +13,23 @@ const vp = { once: true, amount: 0.15 }
 
 const WHATSAPP_URL = 'https://wa.me/85510231121'
 const TELEGRAM_URL = 'https://t.me/BravoReservationsTTP'
+const TELEGRAM_RATE_LIMITED = 'RATE_LIMITED'
+
+async function confirmTelegramAccepted(response: Response) {
+  if (response.status === 429) throw new Error(TELEGRAM_RATE_LIMITED)
+
+  let result: { ok?: boolean } | null = null
+  if (response.headers.get('content-type')?.toLowerCase().includes('application/json')) {
+    try {
+      result = await response.json()
+    } catch {
+      result = null
+    }
+  }
+  if (!response.ok || result?.ok !== true) {
+    throw new Error('Telegram did not accept the catering request')
+  }
+}
 
 const INPUT_CLASS =
   'h-7 w-full min-w-0 rounded border border-white/15 bg-white/10 px-2 text-[0.68rem] leading-none text-[#FFF7ED] outline-none transition-all placeholder:text-[#FFF7ED]/35 focus:border-[#fd850b] focus:bg-white/15 focus:shadow-[0_0_0_3px_rgba(253,133,11,0.18)] sm:h-8 sm:px-2.5 sm:text-xs'
@@ -127,6 +144,7 @@ export default function CateringPage() {
   const [dateYear,  setDateYear]  = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [success, setSuccess] = useState(false)
+  const submittingRef = useRef(false)
 
   const fullDate = dateMonth && dateDay && dateYear ? `${dateYear}-${dateMonth}-${dateDay}` : ''
 
@@ -142,13 +160,16 @@ export default function CateringPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (submittingRef.current) return
+
     if (!form.name || !form.phone || !form.guests || !form.location) {
       alert('Please fill in all required fields.')
       return
     }
+    submittingRef.current = true
     setSubmitting(true)
     try {
-      await fetch('/api/telegram', {
+      const response = await fetch('/api/telegram', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -165,12 +186,16 @@ export default function CateringPage() {
             `━━━━━━━━━━━━━━━━━`,
         }),
       })
+      await confirmTelegramAccepted(response)
       setSuccess(true)
       setForm({ name: '', phone: '', guests: '', location: '', type: '', message: '' })
       setDateMonth(''); setDateDay(''); setDateYear('')
-    } catch {
-      alert('Something went wrong. Please call us or message via WhatsApp.')
+    } catch (error) {
+      alert(error instanceof Error && error.message === TELEGRAM_RATE_LIMITED
+        ? 'Too many requests were submitted recently. Please wait a moment before trying again, or message us via WhatsApp.'
+        : 'Something went wrong. Please call us or message via WhatsApp.')
     } finally {
+      submittingRef.current = false
       setSubmitting(false)
     }
   }

@@ -1,16 +1,16 @@
 import { NextResponse } from 'next/server'
 import defaultData from '../../../../data/hero-content.json'
-import { noStoreHeaders, revalidatePublicPages } from '../_utils/cache'
+import { noStoreHeaders, revalidatePublicPages, storageReadErrorResponse } from '../_utils/cache'
 import { readBlobJson, writeBlobJson } from '../_utils/storage'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const data = await readBlobJson('hero-content', 'data/hero-content.json')
     return NextResponse.json(data ?? defaultData, { headers: noStoreHeaders })
-  } catch {
-    return NextResponse.json(defaultData, { headers: noStoreHeaders })
+  } catch (error) {
+    return storageReadErrorResponse(error, request, defaultData)
   }
 }
 

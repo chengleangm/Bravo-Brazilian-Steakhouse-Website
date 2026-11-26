@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { AdminLayout, Field, SectionCard, Toast, btnDanger, btnPrimary, btnSecondary, input } from '../components/AdminLayout'
+import { fetchAdminJson } from '../components/adminStorage'
 import defaultData from '../../../data/home-sections.json'
 
 type LinkContent = {
@@ -110,8 +111,7 @@ export default function AdminHomeSections() {
   const [toast, setToast] = useState('')
 
   useEffect(() => {
-    fetch('/api/admin/home-sections', { cache: 'no-store' })
-      .then(r => r.json())
+    fetchAdminJson<Partial<HomeSectionsContent>>('/api/admin/home-sections')
       .then(d => setData(mergeHomeSections(d)))
       .catch(() => {})
   }, [])

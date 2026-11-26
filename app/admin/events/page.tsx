@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { AdminLayout, Toast, Modal, Field, input, btnPrimary, btnSecondary } from '../components/AdminLayout'
+import { fetchAdminJson } from '../components/adminStorage'
 
 type Promotion = {
   id: number
@@ -43,9 +44,9 @@ export default function AdminEventsPage() {
   const [promoModal, setPromoModal] = useState<{ open: boolean; idx: number | null; val: Promotion }>({ open: false, idx: null, val: BLANK_PROMO })
 
   useEffect(() => {
-    fetch('/api/admin/events', { cache: 'no-store' }).then(r => r.json()).then(d => {
-      setData({ promotions: [], ...d })
-    })
+    fetchAdminJson<EventsData>('/api/admin/events').then(d => {
+      setData(d)
+    }).catch(() => {})
   }, [])
 
   async function save(updated: EventsData) {

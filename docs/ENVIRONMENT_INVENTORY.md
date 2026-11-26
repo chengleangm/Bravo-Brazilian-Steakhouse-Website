@@ -1,0 +1,24 @@
+# Environment inventory
+
+Values are never recorded here. The Vercel CLI login was renewed and the Bravo production environment inspected on 26 November 2026. A second names-only listing confirmed these production names: `ADMIN_PASSWORD`, `R2_ACCESS_KEY_ID`, `R2_BUCKET_NAME`, `R2_ENDPOINT`, `R2_PUBLIC_URL`, `R2_SECRET_ACCESS_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `BLOB_STORE_ID`, and `BLOB_WEBHOOK_PUBLIC_KEY`. The ignored `.migration-tests/vercel-production.env` export returned Telegram values matching local configuration. ADMIN_PASSWORD and R2 values were unavailable because Vercel returned them as encrypted/protected; do not bypass protection or paste secrets into chat.
+
+The application source was searched for the BLOB variables and Vercel Blob SDK usage; neither variable nor SDK is used. Do not migrate them. No production `DATABASE_URL` or `ADMIN_SESSION_SECRET` appeared in the Vercel names-only listing. The target needs a new, independent `ADMIN_SESSION_SECRET`; generate it securely at deployment time. No variable values have been copied to DigitalOcean.
+
+| Variables | Scope | Source / action |
+| --- | --- | --- |
+| SITE_URL, SITE_INDEXABLE | Build and runtime | Actual target HTTPS origin; false during staging; rebuild at launch |
+| APP_ORIGIN | Runtime | Exact target origin for admin request checks |
+| ADMIN_PASSWORD, ADMIN_SESSION_SECRET | Runtime secret | ADMIN_PASSWORD value is unavailable from Vercel; set a fresh password and session secret securely before launch. The historical cookie file contained only an expired Vercel `_vercel_sso_nonce`, not the site's `admin_session`; no production password rotation is indicated solely by that file. Keep the staged deletion and do not rewrite public history without separate approval. |
+| CONTENT_STORE, STORAGE_PROVIDER | Runtime | spaces |
+| SPACES_BUCKET, SPACES_ENDPOINT, SPACES_REGION | Runtime | Bravo-owned private bucket, actual region/endpoint |
+| SPACES_ACCESS_KEY_ID, SPACES_SECRET_ACCESS_KEY | Runtime secret | Scoped Bravo key, never gym credentials |
+| SPACES_PUBLIC_URL | Runtime | Empty: restricted private media proxy |
+| CONTENT_READ_ONLY | Runtime | true through import/verification; deliberately enable editing later |
+| TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID | Runtime secret | Preserve securely from available configuration; disable in isolated tests |
+| NODE_OPTIONS | Runtime | --max-old-space-size=256; actual 512 MiB validation still required |
+| R2_ACCESS_KEY_ID, R2_BUCKET_NAME, R2_ENDPOINT, R2_PUBLIC_URL, R2_SECRET_ACCESS_KEY | Vercel legacy runtime and migration source | Names confirmed in Vercel. Secret values were not retrievable; obtain fresh, scoped, read-only source credentials securely for final sync. `R2_PUBLIC_URL` also identifies legacy public-media references. Do not copy R2 credentials into the DigitalOcean app. |
+| SOURCE_MEDIA_ORIGINS | Migration only | Exact reviewed source media origin; use the known R2 media origin in the protected migration environment, not as a credential. |
+| BACKUP_* | Backup automation secrets only | Separate private backup bucket and key; not web-app environment |
+| ALLOW_REMOTE_STORAGE_IN_DEVELOPMENT | Local development | false by default; opt-in only for isolated fixtures |
+
+DATABASE_URL/DATABASE_CA_CERT belong only to historical optional PostgreSQL support; no production DB variable was listed and no paid database is part of this target. `BLOB_STORE_ID` and `BLOB_WEBHOOK_PUBLIC_KEY` are unused provider metadata, not app dependencies. Do not copy provider/system variables blindly. Docker build must receive public SITE_URL/SITE_INDEXABLE explicitly; private runtime secrets are not build arguments.

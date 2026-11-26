@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { AdminLayout, Toast, btnPrimary, btnSecondary } from '../components/AdminLayout'
+import { fetchAdminJson } from '../components/adminStorage'
 
 type Package = {
   name: string
@@ -41,8 +42,7 @@ export default function AdminCatering() {
   const fileRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    fetch('/api/admin/catering-content')
-      .then(r => r.json())
+    fetchAdminJson<CateringContent>('/api/admin/catering-content')
       .then(d => setData({ ...DEFAULT, ...d }))
       .catch(() => {})
   }, [])

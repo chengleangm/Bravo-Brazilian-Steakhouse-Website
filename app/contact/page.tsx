@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Header } from '../components/Header'
 import { Footer } from '../components/Footer'
@@ -13,10 +13,16 @@ import styles from './page.module.css'
 
 const TELEGRAM_URL = 'https://t.me/BravoReservationsTTP'
 const WHATSAPP_URL = 'https://wa.me/85510231121'
+const TELEGRAM_RATE_LIMITED = 'RATE_LIMITED'
 const GOOGLE_MAPS_URL = 'https://maps.app.goo.gl/M9Yce1YsMLbfiKqU8'
 const FACEBOOK_URL = 'https://www.facebook.com/bravosteakhousechurrascaria'
 const INSTAGRAM_URL = 'https://www.instagram.com/bravobraziliansteakhouse/'
 const TIKTOK_URL = 'https://www.tiktok.com/@bravobraziliansteakhouse'
+const RESERVATION_TIMES = [
+  '11:00 AM', '11:30 AM', '12:00 PM', '12:30 PM', '1:00 PM', '1:30 PM',
+  '2:00 PM', '2:30 PM', '5:00 PM', '5:30 PM', '6:00 PM', '6:30 PM',
+  '7:00 PM', '7:30 PM', '8:00 PM', '8:30 PM', '9:00 PM',
+]
 
 const DEFAULT_HERO = 'https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1800&q=85'
 
@@ -178,6 +184,49 @@ const HOURS = [
   },
 ]
 
+function getTodayInPhnomPenh() {
+  const dateParts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Phnom_Penh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date())
+  const date = Object.fromEntries(dateParts.map(({ type, value }) => [type, value]))
+  return `${date.year}-${date.month}-${date.day}`
+}
+
+function isValidReservationDate(date: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false
+
+  const [year, month, day] = date.split('-').map(Number)
+  const parsedDate = new Date(Date.UTC(year, month - 1, day))
+  const isRealDate =
+    parsedDate.getUTCFullYear() === year &&
+    parsedDate.getUTCMonth() === month - 1 &&
+    parsedDate.getUTCDate() === day
+
+  return isRealDate && date >= getTodayInPhnomPenh()
+}
+
+function formatReservationDate(date: string) {
+  const [year, month, day] = date.split('-').map(Number)
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(year, month - 1, day)))
+}
+
+function escapeTelegramHtml(value: string) {
+  return value.replace(/[&<>"]/g, character => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+  })[character]!)
+}
+
 export default function ContactPage() {
   const [heroImage, setHeroImage] = useState(DEFAULT_HERO)
 
@@ -204,14 +253,23 @@ export default function ContactPage() {
   const [resDateYear, setResDateYear] = useState('')
 
   const handleResDatePartChange = (part: 'month' | 'day' | 'year', value: string) => {
+    if (reservationSubmittingRef.current) return
+
     const newMonth = part === 'month' ? value : resDateMonth
     const newDay = part === 'day' ? value : resDateDay
     const newYear = part === 'year' ? value : resDateYear
+    setReservationError('')
+    setReservationStatus('idle')
+    setReservationFailureMessage('')
+    setReservationWhatsAppUrl('')
+    reservationAcceptedRef.current = false
     if (part === 'month') setResDateMonth(value)
     if (part === 'day') setResDateDay(value)
     if (part === 'year') setResDateYear(value)
     if (newMonth && newDay && newYear) {
       setReservationFormData(prev => ({ ...prev, date: `${newYear}-${newMonth}-${newDay}` }))
+    } else {
+      setReservationFormData(prev => ({ ...prev, date: '' }))
     }
   }
 
@@ -229,10 +287,25 @@ export default function ContactPage() {
   )
 
   const [submitting, setSubmitting] = useState(false)
+  const [reservationError, setReservationError] = useState('')
+  const [reservationSubmitting, setReservationSubmitting] = useState(false)
+  const [reservationStatus, setReservationStatus] = useState<'idle' | 'sent' | 'failed'>('idle')
+  const [reservationFailureMessage, setReservationFailureMessage] = useState('')
+  const [reservationWhatsAppUrl, setReservationWhatsAppUrl] = useState('')
+  const reservationSubmittingRef = useRef(false)
+  const reservationAcceptedRef = useRef(false)
+  const contactSubmittingRef = useRef(false)
 
   const handleReservationChange = (e) => {
+    if (reservationSubmittingRef.current) return
+
     const { name, value } = e.target
     setReservationFormData(prev => ({ ...prev, [name]: value }))
+    setReservationError('')
+    setReservationStatus('idle')
+    setReservationFailureMessage('')
+    setReservationWhatsAppUrl('')
+    reservationAcceptedRef.current = false
   }
 
   const handleContactChange = (e) => {
@@ -246,48 +319,114 @@ export default function ContactPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text }),
     })
-    if (!res.ok) throw new Error('Failed to send')
+    if (res.status === 429) throw new Error(TELEGRAM_RATE_LIMITED)
+
+    let data: { ok?: boolean } | null = null
+    if (res.headers.get('content-type')?.toLowerCase().includes('application/json')) {
+      try {
+        data = await res.json()
+      } catch {
+        data = null
+      }
+    }
+    if (!res.ok || data?.ok !== true) throw new Error('Failed to send')
   }
 
   const handleReservationSubmit = async (e) => {
     e.preventDefault()
-    if (!reservationFormData.name || !reservationFormData.phone || !reservationFormData.date || !reservationFormData.time || !reservationFormData.guests) {
-      alert('Please fill in all required fields')
+    if (reservationSubmittingRef.current || reservationAcceptedRef.current) return
+
+    const name = reservationFormData.name.trim()
+    const phone = reservationFormData.phone.trim()
+    const phoneDigits = phone.replace(/\D/g, '')
+    const guests = Number(reservationFormData.guests)
+
+    if (!name || !phone || !reservationFormData.date || !reservationFormData.time || !reservationFormData.guests) {
+      setReservationError('Please fill in all required fields.')
       return
     }
-    setSubmitting(true)
+
+    if (!/^\+?[\d\s().-]+$/.test(phone) || phoneDigits.length < 7 || phoneDigits.length > 15) {
+      setReservationError('Please enter a valid phone number.')
+      return
+    }
+
+    if (!isValidReservationDate(reservationFormData.date)) {
+      setReservationError('Please choose a valid date today or later in Phnom Penh.')
+      return
+    }
+
+    if (!RESERVATION_TIMES.includes(reservationFormData.time)) {
+      setReservationError('Please choose a valid reservation time.')
+      return
+    }
+
+    if (!Number.isInteger(guests) || guests < 1 || guests > 20) {
+      setReservationError('Please choose between 1 and 20 guests.')
+      return
+    }
+
+    const specialRequests = reservationFormData.message.trim()
+    const whatsappMessage = [
+      'Hello Bravo Brazilian Steakhouse!',
+      '',
+      'I would like to request a table reservation.',
+      '',
+      `Name: ${name}`,
+      `Phone: ${phone}`,
+      `Date: ${formatReservationDate(reservationFormData.date)}`,
+      `Time: ${reservationFormData.time}`,
+      `Guests: ${guests}`,
+      `Special Requests: ${specialRequests || 'None'}`,
+      '',
+      'Please confirm my reservation.',
+      '',
+      'Thank you!',
+    ].join('\n')
+    const whatsappUrl = `${WHATSAPP_URL}?text=${encodeURIComponent(whatsappMessage)}`
+    setReservationWhatsAppUrl(whatsappUrl)
+    setReservationError('')
+    setReservationStatus('idle')
+    setReservationFailureMessage('')
+    reservationSubmittingRef.current = true
+    setReservationSubmitting(true)
+
     try {
       await sendToTelegram(
-        `🍖 <b>New Reservation — BRAVO Website</b>\n` +
+        `🍖 <b>New Reservation Request — BRAVO Website</b>\n` +
         `━━━━━━━━━━━━━━━━━\n` +
-        `👤 <b>Name:</b> ${reservationFormData.name}\n` +
-        `📞 <b>Phone:</b> ${reservationFormData.phone}\n` +
-        `📅 <b>Date:</b> ${reservationFormData.date}\n` +
-        `⏰ <b>Time:</b> ${reservationFormData.time}\n` +
-        `👥 <b>Guests:</b> ${reservationFormData.guests}\n` +
-        (reservationFormData.message ? `💬 <b>Special requests:</b> ${reservationFormData.message}\n` : '') +
+        `👤 <b>Name:</b> ${escapeTelegramHtml(name)}\n` +
+        `📞 <b>Phone:</b> ${escapeTelegramHtml(phone)}\n` +
+        `📅 <b>Date:</b> ${escapeTelegramHtml(formatReservationDate(reservationFormData.date))}\n` +
+        `⏰ <b>Time:</b> ${escapeTelegramHtml(reservationFormData.time)}\n` +
+        `👥 <b>Guests:</b> ${guests}\n` +
+        (specialRequests ? `💬 <b>Special requests:</b> ${escapeTelegramHtml(specialRequests)}\n` : '') +
         `━━━━━━━━━━━━━━━━━`
       )
-      setSuccessMessage('Your reservation has been sent! We will confirm shortly.')
-      setShowSuccessModal(true)
-      setTimeout(() => setShowSuccessModal(false), 5000)
-      setReservationFormData({ name: '', phone: '', date: '', time: '', guests: '', message: '' })
-      setResDateMonth('')
-      setResDateDay('')
-      setResDateYear('')
-    } catch {
-      alert('Something went wrong. Please call us directly or message via WhatsApp.')
+      reservationAcceptedRef.current = true
+      setReservationStatus('sent')
+    } catch (error) {
+      setReservationFailureMessage(
+        error instanceof Error && error.message === TELEGRAM_RATE_LIMITED
+          ? 'Too many requests were submitted recently. Please wait a moment before retrying, or continue on WhatsApp.'
+          : 'We couldn’t send your reservation request to our team on Telegram. You can retry or send your details through WhatsApp.'
+      )
+      setReservationStatus('failed')
     } finally {
-      setSubmitting(false)
+      reservationSubmittingRef.current = false
+      setReservationSubmitting(false)
     }
   }
 
   const handleContactSubmit = async (e) => {
     e.preventDefault()
+    if (contactSubmittingRef.current) return
+
     if (!contactFormData.name || !contactFormData.phone || !contactFormData.email || !contactFormData.subject || !contactFormData.message) {
       alert('Please fill in all required fields')
       return
     }
+    contactSubmittingRef.current = true
     setSubmitting(true)
     try {
       await sendToTelegram(
@@ -304,9 +443,12 @@ export default function ContactPage() {
       setShowSuccessModal(true)
       setTimeout(() => setShowSuccessModal(false), 5000)
       setContactFormData({ name: '', phone: '', email: '', subject: '', message: '' })
-    } catch {
-      alert('Something went wrong. Please call us directly or message via WhatsApp.')
+    } catch (error) {
+      alert(error instanceof Error && error.message === TELEGRAM_RATE_LIMITED
+        ? 'Too many requests were submitted recently. Please wait a moment before trying again, or message us via WhatsApp.'
+        : 'Something went wrong. Please call us directly or message via WhatsApp.')
     } finally {
+      contactSubmittingRef.current = false
       setSubmitting(false)
     }
   }
@@ -409,7 +551,7 @@ export default function ContactPage() {
               </div>
             </div>
 
-            <form onSubmit={handleReservationSubmit} className="order-1 rounded border border-white/10 bg-[#201615]/90 p-2.5 shadow-2xl backdrop-blur sm:p-5 lg:order-none lg:p-6">
+            <form noValidate onSubmit={handleReservationSubmit} className="order-1 rounded border border-white/10 bg-[#201615]/90 p-2.5 shadow-2xl backdrop-blur sm:p-5 lg:order-none lg:p-6">
               <div className="mb-2.5 flex flex-col gap-1 border-b border-white/10 pb-2.5">
                 <div>
                   <p className="mb-0.5 text-[0.58rem] font-black uppercase tracking-[0.16em] text-orange">Reservation Details</p>
@@ -417,6 +559,30 @@ export default function ContactPage() {
                 </div>
                 <p className="text-[0.6rem] font-medium text-cream/55">Required fields marked *</p>
               </div>
+
+              {reservationError && (
+                <p role="alert" className="mb-2 rounded border border-red-500/30 bg-red-900/20 px-3 py-2 text-xs text-red-200">
+                  {reservationError}
+                </p>
+              )}
+
+              {reservationStatus === 'sent' && (
+                <div role="status" className="mb-2 rounded border border-green-500/30 bg-green-900/20 px-3 py-2 text-xs text-green-100">
+                  <p>Your reservation request has been sent to our team. Your table is not yet confirmed. You can also contact us on WhatsApp.</p>
+                  <a href={reservationWhatsAppUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-8 items-center justify-center rounded bg-[#25D366] px-3 py-2 text-xs font-black text-black transition hover:bg-[#4be388]">
+                    <i className="fa-brands fa-whatsapp mr-2" aria-hidden="true" /> Continue on WhatsApp
+                  </a>
+                </div>
+              )}
+
+              {reservationStatus === 'failed' && (
+                <div role="alert" className="mb-2 rounded border border-red-500/30 bg-red-900/20 px-3 py-2 text-xs text-red-200">
+                  <p>{reservationFailureMessage}</p>
+                  <a href={reservationWhatsAppUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-8 items-center justify-center rounded bg-[#25D366] px-3 py-2 text-xs font-black text-black transition hover:bg-[#4be388]">
+                    <i className="fa-brands fa-whatsapp mr-2" aria-hidden="true" /> Continue on WhatsApp
+                  </a>
+                </div>
+              )}
 
               <div className="flex flex-col gap-2">
 
@@ -501,7 +667,7 @@ export default function ContactPage() {
                       className="h-8 w-full bg-[#1a0d0a] border border-white/15 text-[#FFF7ED] px-2 rounded text-xs focus:outline-none focus:border-orange transition-all"
                     >
                       <option value="">Select time</option>
-                      {['11:00 AM','11:30 AM','12:00 PM','12:30 PM','1:00 PM','1:30 PM','2:00 PM','2:30 PM','5:00 PM','5:30 PM','6:00 PM','6:30 PM','7:00 PM','7:30 PM','8:00 PM','8:30 PM','9:00 PM'].map(t => (
+                      {RESERVATION_TIMES.map(t => (
                         <option key={t} value={t} className="bg-[#1a0d0a] text-[#FFF7ED]">{t}</option>
                       ))}
                     </select>
@@ -539,10 +705,10 @@ export default function ContactPage() {
 
               <button
                 type="submit"
-                disabled={submitting}
+                disabled={submitting || reservationSubmitting || reservationStatus === 'sent'}
                 className="mt-2 flex w-full items-center justify-center rounded bg-gradient-to-r from-yellow to-orange px-4 py-2.5 text-xs font-black uppercase tracking-wider text-black shadow-lg transition-all hover:-translate-y-1 hover:shadow-xl disabled:opacity-60 disabled:cursor-not-allowed"
               >
-                {submitting ? (
+                {reservationSubmitting ? (
                   <><i className="fa-solid fa-spinner fa-spin mr-2"></i> Sending…</>
                 ) : (
                   <><i className="fa-solid fa-calendar-check mr-2"></i> Reserve Table</>

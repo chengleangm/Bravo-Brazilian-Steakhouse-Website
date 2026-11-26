@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { AdminLayout } from '../components/AdminLayout'
+import { fetchAdminJson } from '../components/adminStorage'
 
 type Stats = {
   galleryCount: number
@@ -15,6 +16,12 @@ type Stats = {
   stripCount: number
   cateringPackageCount: number
 }
+
+type DashboardGallery = { images?: unknown[] }
+type DashboardEvents = { promotions?: Array<{ active?: boolean }> }
+type DashboardImages = { dishes?: unknown[]; stripImages?: unknown[] }
+type DashboardMenu = { alacarte?: unknown[]; grillCuts?: unknown[] }
+type DashboardCatering = { packages?: unknown[] }
 
 const DEFAULT_STATS: Stats = {
   galleryCount: 0,
@@ -100,12 +107,12 @@ export default function AdminDashboard() {
     async function load() {
       try {
         const [gallery, events, images, menu, catering, shortVideos] = await Promise.all([
-          fetch('/api/admin/gallery').then(r => r.json()),
-          fetch('/api/admin/events').then(r => r.json()),
-          fetch('/api/admin/site-images').then(r => r.json()),
-          fetch('/api/admin/menu-items').then(r => r.json()),
-          fetch('/api/admin/catering-content').then(r => r.json()),
-          fetch('/api/admin/short-videos').then(r => r.json()),
+          fetchAdminJson<DashboardGallery>('/api/admin/gallery'),
+          fetchAdminJson<DashboardEvents>('/api/admin/events'),
+          fetchAdminJson<DashboardImages>('/api/admin/site-images'),
+          fetchAdminJson<DashboardMenu>('/api/admin/menu-items'),
+          fetchAdminJson<DashboardCatering>('/api/admin/catering-content'),
+          fetchAdminJson<unknown[]>('/api/admin/short-videos'),
         ])
 
         const promotions = Array.isArray(events.promotions) ? events.promotions : []

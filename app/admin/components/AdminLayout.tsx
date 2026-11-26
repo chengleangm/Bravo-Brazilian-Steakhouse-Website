@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const NAV_GROUPS = [
   {
@@ -70,6 +70,17 @@ const NAV_GROUPS = [
       },
     ],
   },
+  {
+    label: 'Settings',
+    items: [
+      {
+        href: '/admin/settings',
+        icon: 'fa-rectangle-list',
+        label: 'Footer Management',
+        desc: 'Edit footer content',
+      },
+    ],
+  },
 ];
 
 const LIVE_PAGE_BY_ADMIN_PATH: Record<string, string> = {
@@ -83,6 +94,7 @@ const LIVE_PAGE_BY_ADMIN_PATH: Record<string, string> = {
   '/admin/events': '/promotions',
   '/admin/catering': '/catering',
   '/admin/gallery': '/gallery',
+  '/admin/settings': '/',
 };
 
 const SECTION_HELP: Record<string, { title: string; copy: string; items: string[] }> = {
@@ -131,6 +143,11 @@ const SECTION_HELP: Record<string, { title: string; copy: string; items: string[
     copy: 'Controls gallery photos, categories, featured flags, and story cards.',
     items: ['Bulk upload photos', 'Assign categories', 'Build story cards'],
   },
+  '/admin/settings': {
+    title: 'Footer Management',
+    copy: 'Manage the content shown in the existing website footer.',
+    items: ['Restaurant and contact information', 'Opening hours and social links', 'Footer navigation and text'],
+  },
 };
 
 type AdminStatus = {
@@ -161,6 +178,9 @@ export function AdminLayout({
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<AdminStatus | null>(null);
+  const [storageReadFailed, setStorageReadFailed] = useState(false);
+  const [storageReadPending, setStorageReadPending] = useState(true);
+  const pendingStorageReads = useRef(new Set<string>());
   const activeItem = getActiveItem(pathname);
   const liveHref = LIVE_PAGE_BY_ADMIN_PATH[pathname] ?? '/';
   const guide = SECTION_HELP[pathname];
@@ -170,6 +190,31 @@ export function AdminLayout({
       .then((r) => (r.ok ? r.json() : null))
       .then(setStatus)
       .catch(() => setStatus(null));
+  }, []);
+
+  useEffect(() => {
+    const handleStorageReadStarted = (event: Event) => {
+      const requestId = (event as CustomEvent<string>).detail;
+      if (!requestId) return;
+      pendingStorageReads.current.add(requestId);
+      setStorageReadPending(true);
+    };
+    const handleStorageReadCompleted = (event: Event) => {
+      const requestId = (event as CustomEvent<string>).detail;
+      if (!requestId) return;
+      pendingStorageReads.current.delete(requestId);
+      setStorageReadPending(pendingStorageReads.current.size > 0);
+    };
+    const handleStorageReadFailure = () => setStorageReadFailed(true);
+
+    window.addEventListener('admin-storage-read-started', handleStorageReadStarted);
+    window.addEventListener('admin-storage-read-completed', handleStorageReadCompleted);
+    window.addEventListener('admin-storage-read-failed', handleStorageReadFailure);
+    return () => {
+      window.removeEventListener('admin-storage-read-started', handleStorageReadStarted);
+      window.removeEventListener('admin-storage-read-completed', handleStorageReadCompleted);
+      window.removeEventListener('admin-storage-read-failed', handleStorageReadFailure);
+    };
   }, []);
 
   async function logout() {
@@ -312,7 +357,9 @@ export function AdminLayout({
               Live page
             </a>
 
-            {action && <div className="shrink-0">{action}</div>}
+            {!storageReadPending && !storageReadFailed && action && (
+              <div className="shrink-0">{action}</div>
+            )}
           </div>
         </header>
 
@@ -361,9 +408,9 @@ export function AdminLayout({
                           </p>
                           <p className="mt-1 text-xs leading-5 text-red-100/80">
                             {status.contentStorage === 'missing' &&
-                              'Connect Cloudflare R2 so text and data changes save on the hosted site. '}
+                              'Content storage is unavailable. Contact your developer before making changes. '}
                             {status.mediaStorage === 'missing' &&
-                              'Connect Cloudflare R2 so image uploads work on the hosted site.'}
+                              'Media storage is unavailable. Contact your developer to restore uploads.'}
                           </p>
                           {status.missingEnvVars?.length ? (
                             <div className="mt-2 rounded bg-[#1f1410] px-3 py-2 text-[0.68rem] text-[#f6d6c0]">
@@ -378,7 +425,32 @@ export function AdminLayout({
             </div>
           )}
 
-          {children}
+          {storageReadFailed ? (
+            <div className="mx-auto max-w-3xl p-6 sm:p-10">
+              <div className="rounded-lg border border-red-500/30 bg-red-950/25 p-5">
+                <p className="text-sm font-black uppercase tracking-wide text-red-200">
+                  Existing content could not be loaded
+                </p>
+                <p className="mt-2 text-sm leading-6 text-red-100/80">
+                  Editing is paused to prevent saving defaults over existing restaurant data. Check the
+                  storage connection, then try again.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => window.location.reload()}
+                  className="mt-4 rounded-lg bg-[#fd850b] px-4 py-2 text-xs font-black uppercase tracking-wide text-black"
+                >
+                  Retry
+                </button>
+              </div>
+            </div>
+          ) : storageReadPending ? (
+            <div role="status" className="mx-auto max-w-3xl p-6 text-sm text-[#C7B8A8] sm:p-10">
+              Loading existing content before enabling edits…
+            </div>
+          ) : (
+            children
+          )}
         </main>
       </div>
     </div>

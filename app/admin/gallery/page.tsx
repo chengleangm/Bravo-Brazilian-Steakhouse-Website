@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { AdminLayout, Toast, Modal, Field, input, btnPrimary, btnSecondary } from '../components/AdminLayout'
+import { fetchAdminJson } from '../components/adminStorage'
 
 type Category = 'food' | 'grill' | 'interior' | 'events'
 type GalleryImage = { id: number; src: string; category: Category; alt: string; featured: boolean }
@@ -29,7 +30,7 @@ export default function AdminGalleryPage() {
   const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(null)
 
   useEffect(() => {
-    fetch('/api/admin/gallery').then(r => r.json()).then(setData)
+    fetchAdminJson<GalleryData>('/api/admin/gallery').then(setData).catch(() => {})
   }, [])
 
   async function save(updated: GalleryData) {
