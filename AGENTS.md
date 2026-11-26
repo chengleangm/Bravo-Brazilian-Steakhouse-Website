@@ -11,7 +11,7 @@ After every significant task, update status and handover with exact results, rem
 ## Publication checkpoint — 27 November 2026
 
 - The owner authorized and the migration branch was published to `origin/migration/digitalocean-spaces`; `main` was not changed. Review [docs/HANDOVER.md](docs/HANDOVER.md) for the latest GitHub Actions and Vercel Preview status before continuing.
-- Publishing triggered validation CI and a Vercel Preview deployment, not a Production deployment. Do not deploy the migration branch to Vercel Production, merge it to `main`, or enable DigitalOcean auto-deploy without the required review and approvals.
+- Published code/test commit `6a445cf` passed GitHub validation (tests, lint and production build). Publishing triggered Vercel Preview deployments, not Production. Do not deploy the migration branch to Vercel Production, merge it to `main`, or enable DigitalOcean auto-deploy without the required review and approvals.
 - GitHub Pages remains enabled on `main:/` with no custom domain. Keep it operational until the replacement is verified and the owner approves retirement.
 - PostgreSQL is optional legacy/runtime and migration support only; the inspected production Vercel environment had no `DATABASE_URL`. Do not provision a database or remove compatibility code without new evidence.
 - The new branch commit removes the local cookie artifact, but the expired nonce remains in public history. Do not rewrite history or force-push without explicit approval.
