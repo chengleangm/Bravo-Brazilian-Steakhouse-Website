@@ -1,5 +1,13 @@
 # Environment inventory
 
+## 27 November 2026 deployment checkpoint
+
+The migration branch is published. Its push produced a Vercel Preview deployment; the latest Production deployment remained the prior production release. The migration branch must not be treated as a production deployment.
+
+The inspected production Vercel variable-name list did not contain `DATABASE_URL`; R2 is the existing production persistence service. The repository has an optional `CONTENT_STORE=postgres` code path, PostgreSQL schema and migration/backup support, plus PGlite test fixtures. PostgreSQL is not a required existing production dependency based on available evidence and is not included in the DigitalOcean target. Retain the optional compatibility code unless new production evidence justifies a change.
+
+Before provisioning, acquire a fresh unique admin password and session secret, a bucket-scoped Spaces key, and the exact application origin. Enter them only through an approved password manager and DigitalOcean's encrypted runtime settings. Do not create or copy secrets into a workspace file now. Preserve Telegram integration by transferring its approved values through the same secure channel; no values belong in this inventory. The exact domain and corresponding `APP_ORIGIN`/`SITE_URL` remain pending client confirmation. Keep `CONTENT_READ_ONLY=true` until the isolated import, storage permissions, persistence and rollback checks pass.
+
 Values are never recorded here. The Vercel CLI login was renewed and the Bravo production environment inspected on 26 November 2026. A second names-only listing confirmed these production names: `ADMIN_PASSWORD`, `R2_ACCESS_KEY_ID`, `R2_BUCKET_NAME`, `R2_ENDPOINT`, `R2_PUBLIC_URL`, `R2_SECRET_ACCESS_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `BLOB_STORE_ID`, and `BLOB_WEBHOOK_PUBLIC_KEY`. The ignored `.migration-tests/vercel-production.env` export returned Telegram values matching local configuration. ADMIN_PASSWORD and R2 values were unavailable because Vercel returned them as encrypted/protected; do not bypass protection or paste secrets into chat.
 
 The application source was searched for the BLOB variables and Vercel Blob SDK usage; neither variable nor SDK is used. Do not migrate them. No production `DATABASE_URL` or `ADMIN_SESSION_SECRET` appeared in the Vercel names-only listing. The target needs a new, independent `ADMIN_SESSION_SECRET`; generate it securely at deployment time. No variable values have been copied to DigitalOcean.

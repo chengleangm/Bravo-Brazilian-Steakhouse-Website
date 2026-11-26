@@ -72,11 +72,11 @@ Verified locally on 26 November 2026:
 
 Reproduce with `node --import tsx tests/local-stack.ts`, import the source backup into the test bucket using fixture-only credentials, build, then `node tests/start-app.mjs --spaces`. Run `tests/spaces-http-smoke.ts`, rebuild/restart, and run `tests/http-smoke.ts --after-restart`. `tests/spaces-restore-smoke.ts` independently exercises import, backup and restore using unique local buckets. Never substitute production credentials into fixture tests.
 
-Live DigitalOcean deployment, automatic remote backup scheduling, and DNS cutover remain unverified. Local changes have not been published or deployed. Review all existing user edits before committing/pushing; do not silently include unrelated work.
+Live DigitalOcean deployment, automatic remote backup scheduling, and DNS cutover remain unverified. The reviewed migration branch has been published, but no DigitalOcean app or production deployment exists. Its push also created a Vercel Preview deployment, not Production. Review all existing user edits before any future commit/push; do not silently include unrelated work.
 
 ## Approval-gated deployment command card
 
-Current account checks (26 November 2026): the `bravo-migration` API context works (`account get` succeeds; status is `warning`), and the App Platform app list is empty. Spec validation returns 403 until the client adds a payment method. No token replacement is indicated. The local migration branch is not on GitHub yet. Do not execute creation/update commands below until the user separately approves the $10/month services and the migration commit/branch is reviewed.
+Current account checks (26 November 2026): the `bravo-migration` API context works (`account get` succeeds; status is `warning`), and the App Platform app list is empty. Spec validation returns 403 until the client adds a payment method. No token replacement is indicated. The reviewed migration branch is published. Do not execute creation/update commands below until the user separately approves the $10/month services.
 
 Before any resource creation, run these read-only checks from the repository root:
 
@@ -87,7 +87,7 @@ doctl --context bravo-migration apps list
 doctl --context bravo-migration apps spec validate .do/app.yaml
 ```
 
-After the owner approves publishing the reviewed migration branch, and GitHub source access is authorized:
+The reviewed branch is already published at `origin/migration/digitalocean-spaces`. Do not push to `main` or create an App Platform resource until separately approved. If the branch needs later updates, review and push only that branch:
 
 ```powershell
 git push --set-upstream origin migration/digitalocean-spaces
@@ -107,7 +107,7 @@ The DigitalOcean control panel supplies the actual app hostname and domain DNS r
 
 ## Legacy cookie finding and safe authentication response
 
-The public history contains `cookies_admin.txt` in three commits. Metadata-only inspection found one Netscape HttpOnly `_vercel_sso_nonce`, expiring 12 July 2026; it is not the site's `admin_session` and no admin password was found in the file. Treat the nonce as compromised, but it was already expired. The local copy is removed; its deletion is in local commit `f2a792b`, not pushed. No production password rotation is indicated solely by this artifact.
+The public history contains `cookies_admin.txt` in three commits. Metadata-only inspection found one Netscape HttpOnly `_vercel_sso_nonce`, expiring 12 July 2026; it is not the site's `admin_session` and no admin password was found in the file. Treat the nonce as compromised, but it was already expired. The local copy is removed; its deletion is in published migration-branch commit `f2a792b`. No production password rotation is indicated solely by this artifact.
 
 The legacy auth code in `origin/main` sets `admin_session` equal to `ADMIN_PASSWORD`. If a real site-admin cookie/password is separately confirmed exposed:
 
@@ -142,7 +142,7 @@ Do not commit `.env*` (except `.env.example`), `cookies*.txt`, `backups/`, `.mig
 
 The local `.github/workflows/validate.yml` runs tests, lint and build on the migration branch, pull requests to `main`, and pushes to `main`. It does not deploy. The DigitalOcean GitHub integration is the deployment mechanism: only after successful validation, branch protection, cloud persistence tests and launch approval should the App spec be changed to `branch: main` and `deploy_on_push: true`. Require the `Validate migration / Tests, lint and build` check on `main` before enabling that setting.
 
-GitHub currently reports Pages built from legacy `main:/`, and `main` has no branch protection. The former Pages Actions workflow was replaced locally with CI-only, but this neither disables the remote legacy Pages site nor protects `main`. The owner must decide whether to retain or disable that separate public site and authorize required-check branch protection before merging. No GitHub settings were changed.
+GitHub Pages remains enabled from legacy `main:/` with HTTPS and no custom domain; keep it operational until the DigitalOcean replacement is verified and retirement is explicitly approved. The active Pages workflow on `main` is main-only, and the migration-branch push did not publish Pages. Main currently has no branch protection. Before any later merge, propose requiring the validation check and blocking force-push/deletion, but do not require a reviewer count that could prevent the single maintainer from deploying. No GitHub settings were changed. The migration-branch push created a Vercel Preview deployment, not Production; do not use that preview for launch.
 
 ## Final synchronization, acceptance and rollback
 
@@ -172,4 +172,4 @@ At the final cutover, after separate launch approval:
 4. Verify the imported keys/checksums and app pages while still read-only. Set the approved production bucket and exact origins; confirm login, private media and independent content sections. Change `CONTENT_READ_ONLY=false`, `SITE_INDEXABLE=true`, `SITE_URL` and `APP_ORIGIN` only after the owner authorizes launch. The actual HTTPS domain remains pending.
 5. Add only the domain and DNS records DigitalOcean provides. Verify HTTPS, canonical URL, sitemap/robots, forms and media. Keep Vercel and R2 available. Do not retire anything.
 
-Preferred rollback is to roll back the App Platform code/deployment while keeping the same Spaces bucket, so new uploads and edits remain intact. If hosting rollback to Vercel is required after writes begin, freeze both editors and use a previously tested migration-compatible Vercel deployment pointed at the same Spaces bucket. The old Vercel/R2 code path is not a safe automatic rollback after Spaces edits: there is no verified Spaces-to-R2 reverse-sync command, and migrated media URLs may require the migration-compatible `/media/` route. Before cutover, rehearse the Vercel/Spaces bridge or implement and verify an explicit reverse-sync/URL migration. Never point the old app at an older R2 snapshot or restore over newer client data. DNS rollback and data rollback are separate operations.
+Preferred rollback is to roll back App Platform application code while keeping the same Spaces bucket, so new uploads and edits remain intact. The equivalent isolated rebuild/restart persistence check has passed; an actual DO revision rollback remains untested until provisioning is approved. If hosting rollback to Vercel is required after Spaces writes begin, freeze both editors and use a separately tested migration-compatible Vercel deployment pointed at the same Spaces bucket. The old Vercel/R2 code path is not a safe automatic rollback: there is no verified Spaces-to-R2 reverse-sync command, and migrated media URLs may require the migration-compatible `/media/` route. Do not switch production writes to Spaces until cloud persistence and same-bucket application rollback have been tested. After Spaces writes, never point the old app at an older R2 snapshot; test the bridge or reverse sync first. DNS rollback and data rollback are separate operations.
