@@ -2,7 +2,7 @@
 
 ## Latest checkpoint — deployment persistence acceptance, 2 December 2026
 
-DigitalOcean App `8122a19a-5ea5-42b7-9200-3dc9c8582256` is active on the imported bucket in read-only mode, with auto-deploy enabled only for `migration/digitalocean-spaces`. The isolated content/image acceptance passed across push-triggered deploy, restart, rollback, and a failed deployment; the test bucket was emptied. Latest active deployment is `c4410a69-0281-4a38-8110-1a014238d262`. Do not switch to legacy `main`, enable imported-bucket writes, or claim production readiness.
+DigitalOcean App `8122a19a-5ea5-42b7-9200-3dc9c8582256` is active on the imported bucket in read-only mode, with auto-deploy enabled only for `migration/digitalocean-spaces`. The isolated content/image acceptance passed across push-triggered deploy, restart, rollback, and a failed deployment; the test bucket was emptied. Restoration deployment `c4410a69-0281-4a38-8110-1a014238d262` and follow-up auto-deployment `6660c9b0-e680-468e-a83c-fdd489fb3364` reached ACTIVE. Query `doctl` for the current deployment ID after future pushes. Do not switch to legacy `main`, enable imported-bucket writes, or claim production readiness.
 
 Outstanding pre-write/cutover gates are concurrent/stale edit protection, isolated remote backup/restore, 512 MiB memory, billing recheck, isolated Telegram testing, and owner launch approval. Same-bucket app rollback passed using the isolated test bucket; remote scheduled backups are not enabled. See `docs/HANDOVER.md` for evidence and exact next commands. Preserve all unrelated worktree files; stage reviewed paths only.
 
