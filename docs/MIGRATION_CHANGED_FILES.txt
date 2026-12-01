@@ -1,0 +1,65 @@
+ M .gitignore
+ M CLAUDE.md
+ M README.md
+ M app/admin/catering/page.tsx
+ M app/admin/components/AdminLayout.tsx
+ M app/admin/dashboard/page.tsx
+ M app/admin/events/page.tsx
+ M app/admin/gallery/page.tsx
+ M app/admin/hero-content/page.tsx
+ M app/admin/home-sections/page.tsx
+ M app/admin/images/page.tsx
+ M app/admin/menu/page.tsx
+ M app/admin/page-images/page.tsx
+ M app/admin/promo-video/page.tsx
+ M app/admin/short-videos/page.tsx
+ M app/api/admin/_utils/cache.ts
+ M app/api/admin/_utils/storage.ts
+ M app/api/admin/auth/route.ts
+ M app/api/admin/catering-content/route.ts
+ M app/api/admin/events/route.ts
+ M app/api/admin/gallery/route.ts
+ M app/api/admin/hero-content/route.ts
+ M app/api/admin/home-sections/route.ts
+ M app/api/admin/menu-items/route.ts
+ M app/api/admin/page-images/route.ts
+ M app/api/admin/promo-video/route.ts
+ M app/api/admin/short-videos/route.ts
+ M app/api/admin/site-images/route.ts
+ M app/api/admin/status/route.ts
+ M app/api/admin/upload/route.ts
+ M app/api/telegram/route.ts
+ M app/catering/page.tsx
+ M app/components/Footer.tsx
+ M app/contact/page.tsx
+ M app/layout.tsx
+ M middleware.ts
+ M next-env.d.ts
+ M next.config.js
+ M package-lock.json
+ M package.json
+ M tsconfig.json
+ M tsconfig.tsbuildinfo
+?? .do/
+?? .dockerignore
+?? .env.example
+?? .github/copilot-instructions.md
+?? AGENTS.md
+?? Dockerfile
+?? app/admin/components/adminStorage.ts
+?? app/admin/settings/
+?? app/api/admin/_utils/authorize.ts
+?? app/api/admin/contact-information/
+?? app/api/admin/footer-settings/
+?? app/api/health/
+?? app/api/site-map/
+?? app/api/site-robots/
+?? app/lib/
+?? app/media/
+?? deploy/
+?? docs/
+?? eslint.config.mjs
+?? migrations/
+?? scripts/migrate.ts
+?? scripts/migration-lib.ts
+?? tests/

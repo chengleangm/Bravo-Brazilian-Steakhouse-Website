@@ -1,12 +1,26 @@
 # Migration status
 
+## Local admin-concurrency validation follow-up — 2 December 2026
+
+Local validation of the existing uncommitted admin-concurrency changes passed: 14/14 `npm test` tests, `npx tsc --noEmit`, and `npm run build` (with the existing Next.js middleware deprecation warning). An isolated HTTP test against fake local S3 verified two sessions saving with the same version: the first save succeeded and the stale save returned a conflict. After an isolated app restart, the saved JSON and uploaded image bytes matched their expected values.
+
+The local fixture's `/api/health` returned 503 after restart because its `ListObjectsV2` request returned `NoSuchKey`; separate content and image checks passed. This fixture limitation remains unresolved and does not indicate a production Spaces failure. Cloud concurrency acceptance is still required: the current keyed write lock is process-local, not distributed, so multiple concurrent app writers are not yet safe.
+
+The three isolated test processes were stopped, the associated ports were confirmed closed, and only `.migration-tests/admin-concurrency-acceptance-20261202` was removed. No production App/Spaces access, write, deployment, commit or push occurred. Existing unrelated worktree changes were preserved.
+
+Copilot Browser Use is not yet confirmed enabled or connected. VS Code 1.148.0 and Node.js 24.12.0 meet the extension's stated prerequisites. The GitHub Copilot toolbar icon is visible in Chrome, but the connection was not verified; the extension manager reported no loaded Copilot CLI extensions and UI interruptions prevented setup. This session did not enter credentials/MFA or change account settings. See `docs/HANDOVER.md` for the resume note.
+
+## Domain preparation session — 2 December 2026
+
+Domain preparation is now authorized, superseding the older domain-deferral notes for preparation only. No DNS/cloud settings changed. Existing Bravo App verified ACTIVE with no custom domains; GoDaddy authoritative nameservers and current apex/www records inspected. Full zone backup and custom-domain setup await GoDaddy authentication (user replied "no" to sign-in request). Production readiness and separate final cutover approval remain required. See HANDOVER.md domain-session entry; ongoing other-session source edits were preserved.
+
 ## Latest checkpoint — deployment persistence acceptance, 2 December 2026
 
 The App is restored to `bravo-website-prod-c0df1489` and is read-only. Restoration deployment `c4410a69-0281-4a38-8110-1a014238d262` and follow-up auto-deployment `6660c9b0-e680-468e-a83c-fdd489fb3364` both reached ACTIVE in Singapore. The App remains connected to `migration/digitalocean-spaces`, with `deploy_on_push=true` and `SITE_INDEXABLE=false`. Post-deploy health, admin login/status, footer GET and public route checks passed; storage is ready, no env names are missing, and admin save/upload remain disabled. The imported bucket was not written. Query `doctl` for the current deployment ID after future pushes.
 
-The isolated persistence acceptance passed using `bravo-isolated-test-20261202-6fd3`: admin create/edit, image upload/readback, checksum verification, GitHub-triggered deploy, App restart, DO rollback and a failed deployment with the prior deployment continuing to serve. Test objects were removed and the isolated bucket verified empty. GitHub Actions run `46738601687` passed for `c241213`; follow-up commit `813c3c3` passed run `46744372647` and also triggered a successful DO auto-deploy. `main` requires the strict `Tests, lint and build` check and blocks force-push/deletion; reviewer-count and PR-only requirements are not configured.
+The isolated persistence acceptance passed using `bravo-isolated-test-20261202-6fd3`: admin create/edit, image upload/readback, checksum verification, GitHub-triggered deploy, App restart, DO rollback and a failed deployment with the prior deployment continuing to serve. Test objects were removed and the isolated bucket verified empty. GitHub Actions run `46738601687` passed for `c241213`; follow-up commit `813c3c3` passed run `46744372647` and also triggered a successful DO auto-deploy. `main` requires the strict `Tests, lint and build` check and blocks force-push/deletion; reviewer-count and PR-only requirements are not configured. The later local concurrency check is documented above; it does not close the remote/distributed concurrency gate.
 
-Do not switch the App to `main`: it remains legacy/incompatible. Auto-deploy is enabled only for the read-only migration branch; production-branch promotion and production writes are not approved or complete. Outstanding gates: concurrent/stale admin-write protection, isolated remote backup/restore, 512 MiB memory, current billing check, isolated Telegram test, and launch approval. Same-bucket app rollback passed using the isolated test bucket; the imported bucket was not modified. Remote automatic backups are not configured. Domain/DNS remains deferred; base infrastructure target remains $10/month.
+Do not switch the App to `main`: it remains legacy/incompatible. Auto-deploy is enabled only for the read-only migration branch; production-branch promotion and production writes are not approved or complete. Outstanding gates: cloud/distributed concurrent and stale admin-write protection, isolated remote backup/restore, 512 MiB memory, current billing check, isolated Telegram test, and launch approval. Same-bucket app rollback passed using the isolated test bucket; the imported bucket was not modified. Remote automatic backups are not configured. Domain/DNS remains deferred; base infrastructure target remains $10/month.
 
 ## Prior execution checkpoint — 2 December 2026 (read-only App deployed)
 
@@ -179,3 +193,7 @@ The required local code-change persistence sequence is complete. Actual DigitalO
 
 ## Docker recovered without deleting data
 After the full WSL backend restart, docker ps and docker system df succeeded. Both existing Blue House Gym containers restarted (health initially starting). Disk inventory: images 12.67 GB, build cache 8.955 GB with 6.589 GB reclaimable, volumes 1.803 GB. No Docker pruning was needed because Windows already has over 18 GB free. All Docker volumes preserved. Latest Linux build resumed with log `.migration-tests/recovered-docker-build.log`.
+
+
+## Domain backup update � 2 December 2026
+GoDaddy delegated access verified in Bravo Brazilian Chrome; full seven-record zone export backed up to ignored .migration-tests/godaddy-zone-before-cutover-20261202.txt. DMARC preserved, DNSSEC off, no DNS/cloud mutation. DigitalOcean browser sign-in pending; domain configuration and readiness/final approval remain pending. See HANDOVER.md latest domain entry.

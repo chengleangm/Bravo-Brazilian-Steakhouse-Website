@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
-import { noStoreHeaders, revalidatePublicPages } from '../_utils/cache'
-import { readBlobJson, writeBlobJson } from '../_utils/storage'
+import { noStoreHeaders, revalidatePublicPages, storageWriteErrorResponse, versionedNoStoreHeaders } from '../_utils/cache'
+import { readBlobJson, readBlobJsonWithVersion, writeBlobJson } from '../_utils/storage'
 import {
   createDefaultFooterSettings,
   parseFooterSettings,
@@ -25,12 +25,12 @@ function isPhoneNumber(value: unknown): value is string {
   return digits.length >= 7 && digits.length <= 15
 }
 
-async function loadFooterSettings(): Promise<FooterSettings> {
-  const stored = await readBlobJson(STORAGE_KEY, LOCAL_FILE)
+async function loadFooterSettings(): Promise<{ settings: FooterSettings; etag: string }> {
+  const { value: stored, etag } = await readBlobJsonWithVersion(STORAGE_KEY, LOCAL_FILE)
   if (stored !== null) {
     const parsed = parseFooterSettings(stored)
     if (!parsed) throw new Error('Stored footer settings are invalid')
-    return parsed
+    return { settings: parsed, etag }
   }
 
   const settings = createDefaultFooterSettings()
@@ -38,7 +38,7 @@ async function loadFooterSettings(): Promise<FooterSettings> {
     'contact-information',
     'data/contact-information.json',
   )
-  if (legacyContact === null) return settings
+  if (legacyContact === null) return { settings, etag }
 
   const phoneNumber = isRecord(legacyContact) ? legacyContact.phoneNumber : undefined
   if (!isPhoneNumber(phoneNumber)) {
@@ -46,7 +46,7 @@ async function loadFooterSettings(): Promise<FooterSettings> {
   }
 
   settings.phoneNumbers[1] = phoneNumber
-  return settings
+  return { settings, etag }
 }
 
 function storageErrorResponse(error: unknown) {
@@ -62,7 +62,8 @@ function storageErrorResponse(error: unknown) {
 
 export async function GET() {
   try {
-    return NextResponse.json(await loadFooterSettings(), { headers: noStoreHeaders })
+    const { settings, etag } = await loadFooterSettings()
+    return NextResponse.json(settings, { headers: versionedNoStoreHeaders(etag) })
   } catch (error) {
     return storageErrorResponse(error)
   }
@@ -104,7 +105,7 @@ export async function PUT(request: Request) {
 
   try {
     await loadFooterSettings()
-    await writeBlobJson(STORAGE_KEY, LOCAL_FILE, settings)
+    const etag = await writeBlobJson(STORAGE_KEY, LOCAL_FILE, settings, request.headers.get('if-match'))
 
     const persisted = parseFooterSettings(await readBlobJson(STORAGE_KEY, LOCAL_FILE))
     if (!persisted || JSON.stringify(persisted) !== JSON.stringify(settings)) {
@@ -121,8 +122,10 @@ export async function PUT(request: Request) {
       '/catering',
       '/promotions',
     ])
-    return NextResponse.json({ ok: true, settings: persisted }, { headers: noStoreHeaders })
+    return NextResponse.json({ ok: true, settings: persisted }, { headers: versionedNoStoreHeaders(etag) })
   } catch (error) {
+    const concurrencyResponse = storageWriteErrorResponse(error)
+    if (concurrencyResponse) return concurrencyResponse
     return storageErrorResponse(error)
   }
 }

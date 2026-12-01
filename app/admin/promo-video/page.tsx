@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AdminLayout, Toast, input, btnPrimary, btnSecondary } from '../components/AdminLayout'
 import { uploadAdminFile } from '../components/upload'
-import { fetchAdminJson } from '../components/adminStorage'
+import { fetchAdminJson, saveAdminJson } from '../components/adminStorage'
 
 type VideoData = { url: string; title: string; subtitle: string }
 
@@ -50,7 +50,7 @@ export default function AdminPromoVideo() {
   async function handleSave() {
     setSaving(true)
     try {
-      const res = await fetch('/api/admin/promo-video', {
+      const res = await saveAdminJson('/api/admin/promo-video', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),

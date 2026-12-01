@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { AdminLayout, Field, SectionCard, Toast, btnDanger, btnPrimary, btnSecondary, input } from '../components/AdminLayout'
-import { fetchAdminJson } from '../components/adminStorage'
+import { fetchAdminJson, saveAdminJson } from '../components/adminStorage'
 import defaultData from '../../../data/home-sections.json'
 
 type LinkContent = {
@@ -192,7 +192,7 @@ export default function AdminHomeSections() {
   async function handleSave() {
     setSaving(true)
     try {
-      const res = await fetch('/api/admin/home-sections', {
+      const res = await saveAdminJson('/api/admin/home-sections', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),

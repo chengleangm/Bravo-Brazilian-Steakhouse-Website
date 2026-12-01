@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { AdminLayout, Toast, Modal, Field, input, btnPrimary, btnSecondary } from '../components/AdminLayout'
-import { fetchAdminJson } from '../components/adminStorage'
+import { fetchAdminJson, saveAdminJson } from '../components/adminStorage'
 
 type Category = 'food' | 'grill' | 'interior' | 'events'
 type GalleryImage = { id: number; src: string; category: Category; alt: string; featured: boolean }
@@ -36,7 +36,7 @@ export default function AdminGalleryPage() {
   async function save(updated: GalleryData) {
     setSaving(true)
     try {
-      const res = await fetch('/api/admin/gallery', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updated) })
+      const res = await saveAdminJson('/api/admin/gallery', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updated) })
       if (!res.ok) { const j = await res.json().catch(() => ({})); alert('Save failed: ' + (j.error ?? res.status)); return }
       setData(updated)
       setToast('Saved!')

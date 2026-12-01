@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { AdminLayout, Toast, btnPrimary, btnSecondary } from '../components/AdminLayout'
-import { fetchAdminJson } from '../components/adminStorage'
+import { fetchAdminJson, saveAdminJson } from '../components/adminStorage'
 
 type Package = {
   name: string
@@ -90,7 +90,7 @@ export default function AdminCatering() {
   async function handleSave() {
     setSaving(true)
     try {
-      const res = await fetch('/api/admin/catering-content', {
+      const res = await saveAdminJson('/api/admin/catering-content', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),

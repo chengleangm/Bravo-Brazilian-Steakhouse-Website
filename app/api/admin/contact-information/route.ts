@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
-import { noStoreHeaders, revalidatePublicPages, storageReadErrorResponse } from '../_utils/cache'
-import { readBlobJson, writeBlobJson } from '../_utils/storage'
+import { noStoreHeaders, revalidatePublicPages, storageReadErrorResponse, storageWriteErrorResponse, versionedNoStoreHeaders } from '../_utils/cache'
+import { readBlobJson, readBlobJsonWithVersion, writeBlobJson } from '../_utils/storage'
 
 export const dynamic = 'force-dynamic'
 
@@ -25,15 +25,15 @@ function getStoredPhoneNumber(data: unknown): string | null {
 
 export async function GET(request: Request) {
   try {
-    const data = await readBlobJson(STORAGE_KEY, LOCAL_FILE)
+    const { value: data, etag } = await readBlobJsonWithVersion(STORAGE_KEY, LOCAL_FILE)
     if (data === null) {
-      return NextResponse.json({ phoneNumber: LOCAL_DEFAULT_PHONE }, { headers: noStoreHeaders })
+      return NextResponse.json({ phoneNumber: LOCAL_DEFAULT_PHONE }, { headers: versionedNoStoreHeaders(etag) })
     }
 
     const phoneNumber = getStoredPhoneNumber(data)
     if (!phoneNumber) throw new Error('Stored contact information is invalid')
 
-    return NextResponse.json({ phoneNumber }, { headers: noStoreHeaders })
+    return NextResponse.json({ phoneNumber }, { headers: versionedNoStoreHeaders(etag) })
   } catch (error) {
     return storageReadErrorResponse(error, request, { phoneNumber: LOCAL_DEFAULT_PHONE })
   }
@@ -62,7 +62,7 @@ export async function PUT(request: Request) {
       throw new Error('Stored contact information is invalid')
     }
 
-    await writeBlobJson(STORAGE_KEY, LOCAL_FILE, { phoneNumber })
+    const etag = await writeBlobJson(STORAGE_KEY, LOCAL_FILE, { phoneNumber }, request.headers.get('if-match'))
 
     const persisted = await readBlobJson(STORAGE_KEY, LOCAL_FILE)
     if (getStoredPhoneNumber(persisted) !== phoneNumber) {
@@ -71,8 +71,10 @@ export async function PUT(request: Request) {
 
     const paths = ['/', '/contact']
     revalidatePublicPages(paths)
-    return NextResponse.json({ ok: true, phoneNumber }, { headers: noStoreHeaders })
+    return NextResponse.json({ ok: true, phoneNumber }, { headers: versionedNoStoreHeaders(etag) })
   } catch (error) {
+    const concurrencyResponse = storageWriteErrorResponse(error)
+    if (concurrencyResponse) return concurrencyResponse
     console.error(
       '[admin contact information] Save failed:',
       error instanceof Error ? error.name : 'UnknownError',

@@ -1,6 +1,7 @@
 import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { readDocument, writeDocument } from '../../../lib/database';
 import { requireAdmin } from './authorize';
+import { getBlobEtag, withBlobWriteLock } from './blobConcurrency';
 
 const requiredR2Envs = [
   'R2_BUCKET_NAME',
@@ -176,8 +177,14 @@ async function streamToString(body: unknown): Promise<string> {
   throw new Error('Unsupported response body type');
 }
 
-export async function readBlobJson(blobName: string, localJsonPath: string): Promise<unknown> {
-  if (process.env.CONTENT_STORE === 'postgres' && (process.env.NODE_ENV === 'production' || process.env.ALLOW_REMOTE_STORAGE_IN_DEVELOPMENT === 'true')) return readDocument(blobName);
+export async function readBlobJsonWithVersion(
+  blobName: string,
+  localJsonPath: string,
+): Promise<{ value: unknown; etag: string }> {
+  if (process.env.CONTENT_STORE === 'postgres' && (process.env.NODE_ENV === 'production' || process.env.ALLOW_REMOTE_STORAGE_IN_DEVELOPMENT === 'true')) {
+    const value = await readDocument(blobName);
+    return { value, etag: getBlobEtag(value) };
+  }
   const client = getS3Client();
   if (client) {
     const { bucket } = getR2Env();
@@ -190,9 +197,10 @@ export async function readBlobJson(blobName: string, localJsonPath: string): Pro
       );
       const raw = await streamToString(result.Body);
       if (!raw.trim()) throw new Error(`R2 object config/${blobName}.json is empty`);
-      return JSON.parse(raw);
+      const value = JSON.parse(raw);
+      return { value, etag: getBlobEtag(value) };
     } catch (error) {
-      if (isMissingObjectError(error)) return null;
+      if (isMissingObjectError(error)) return { value: null, etag: getBlobEtag(null) };
       throw error;
     }
   }
@@ -210,60 +218,75 @@ export async function readBlobJson(blobName: string, localJsonPath: string): Pro
         'code' in error &&
         error.code === 'ENOENT'
       ) {
-        return null;
+        return { value: null, etag: getBlobEtag(null) };
       }
       throw error;
     }
     if (!raw.trim()) throw new Error(`Local JSON file ${localJsonPath} is empty`);
-    return JSON.parse(raw);
+    const value = JSON.parse(raw);
+    return { value, etag: getBlobEtag(value) };
   }
 
   throw new Error(
-    'R2 storage is not configured. Set R2_BUCKET_NAME, R2_ENDPOINT, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY.',
+    'Object storage is not configured. Set the required storage provider, bucket, endpoint, and credentials.',
   );
+}
+
+export async function readBlobJson(blobName: string, localJsonPath: string): Promise<unknown> {
+  return (await readBlobJsonWithVersion(blobName, localJsonPath)).value;
 }
 
 export async function writeBlobJson(
   blobName: string,
   localJsonPath: string,
   body: unknown,
-): Promise<void> {
+  expectedEtag: string | null,
+): Promise<string> {
   await requireAdmin();
-  if (process.env.CONTENT_STORE === 'postgres' && (process.env.NODE_ENV === 'production' || process.env.ALLOW_REMOTE_STORAGE_IN_DEVELOPMENT === 'true')) return writeDocument(blobName, body);
-  const client = getS3Client();
-  if (client) {
-    const { bucket } = getR2Env();
-    // Preserve the previous saved document before replacing this section.
-    // Failure to archive must fail the save, never silently discard history.
-    if (process.env.CONTENT_STORE === 'spaces') {
-      try {
-        const previous = await client.send(new GetObjectCommand({ Bucket: bucket!, Key: `config/${blobName}.json` }));
-        await client.send(new PutObjectCommand({
-          Bucket: bucket!, Key: `revisions/${blobName}/${Date.now()}-${crypto.randomUUID()}.json`,
-          Body: await streamToString(previous.Body), ContentType: 'application/json', ACL: 'private',
-        }));
-      } catch (error) { if (!isMissingObjectError(error)) throw error; }
-    }
-    await client.send(
-      new PutObjectCommand({
-        Bucket: bucket!,
-        Key: `config/${blobName}.json`,
-        Body: JSON.stringify(body),
-        ContentType: 'application/json; charset=utf-8',
-        ACL: 'private',
-      }),
-    );
-    return;
-  }
+  return withBlobWriteLock(
+    `config/${blobName}.json`,
+    expectedEtag,
+    async () => (await readBlobJsonWithVersion(blobName, localJsonPath)).etag,
+    async () => {
+      if (process.env.CONTENT_STORE === 'postgres' && (process.env.NODE_ENV === 'production' || process.env.ALLOW_REMOTE_STORAGE_IN_DEVELOPMENT === 'true')) {
+        await writeDocument(blobName, body);
+        return getBlobEtag(body);
+      }
 
-  if (process.env.NODE_ENV !== 'production') {
-    const { promises: fs } = await import('fs');
-    const path = await import('path');
-    await fs.writeFile(path.join(process.cwd(), localJsonPath), JSON.stringify(body, null, 2));
-    return;
-  }
+      const client = getS3Client();
+      if (client) {
+        const { bucket } = getR2Env();
+        if (process.env.CONTENT_STORE === 'spaces') {
+          try {
+            const previous = await client.send(new GetObjectCommand({ Bucket: bucket!, Key: `config/${blobName}.json` }));
+            await client.send(new PutObjectCommand({
+              Bucket: bucket!, Key: `revisions/${blobName}/${Date.now()}-${crypto.randomUUID()}.json`,
+              Body: await streamToString(previous.Body), ContentType: 'application/json', ACL: 'private',
+            }));
+          } catch (error) { if (!isMissingObjectError(error)) throw error; }
+        }
+        await client.send(
+          new PutObjectCommand({
+            Bucket: bucket!,
+            Key: `config/${blobName}.json`,
+            Body: JSON.stringify(body),
+            ContentType: 'application/json; charset=utf-8',
+            ACL: 'private',
+          }),
+        );
+        return getBlobEtag(body);
+      }
 
-  throw new Error(
-    'R2 storage is not configured. Set R2_BUCKET_NAME, R2_ENDPOINT, R2_ACCESS_KEY_ID and R2_SECRET_ACCESS_KEY.',
+      if (process.env.NODE_ENV !== 'production') {
+        const { promises: fs } = await import('fs');
+        const path = await import('path');
+        await fs.writeFile(path.join(process.cwd(), localJsonPath), JSON.stringify(body, null, 2));
+        return getBlobEtag(body);
+      }
+
+      throw new Error(
+        'Object storage is not configured. Set the required storage provider, bucket, endpoint, and credentials.',
+      );
+    },
   );
 }

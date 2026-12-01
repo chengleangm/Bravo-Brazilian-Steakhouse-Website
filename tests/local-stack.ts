@@ -7,7 +7,7 @@ import path from 'node:path'
 import { createHash } from 'node:crypto'
 
 async function main() {
-  const root = path.resolve('.migration-tests/stack')
+  const root = path.resolve(process.env.MIGRATION_TEST_ROOT || '.migration-tests/stack')
   await fs.mkdir(root, { recursive: true })
   const db = await PGlite.create(path.join(root, 'db'))
   await db.exec(await fs.readFile('migrations/001_content.sql', 'utf8'))

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { AdminLayout, Toast, btnPrimary } from '../components/AdminLayout'
-import { fetchAdminJson } from '../components/adminStorage'
+import { fetchAdminJson, saveAdminJson } from '../components/adminStorage'
 
 type Stat = { value: string; label: string }
 
@@ -58,7 +58,7 @@ export default function AdminHeroContent() {
   async function handleSave() {
     setSaving(true)
     try {
-      const res = await fetch('/api/admin/hero-content', {
+      const res = await saveAdminJson('/api/admin/hero-content', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),

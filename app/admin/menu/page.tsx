@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { AdminLayout, Toast, Modal, Field, input, btnPrimary, btnSecondary } from '../components/AdminLayout'
-import { fetchAdminJson } from '../components/adminStorage'
+import { fetchAdminJson, saveAdminJson } from '../components/adminStorage'
 
 type MenuItem = { name: string; description: string; price: string; image: string }
 type TeamMember = { id: number; name: string; title: string; description: string; image: string }
@@ -37,7 +37,7 @@ export default function AdminMenu() {
   async function save(updated: MenuItems) {
     setSaving(true)
     try {
-      const res = await fetch('/api/admin/menu-items', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updated) })
+      const res = await saveAdminJson('/api/admin/menu-items', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updated) })
       if (!res.ok) { const j = await res.json().catch(() => ({})); alert('Save failed: ' + (j.error ?? res.status)); return }
       setData(updated)
       setToast('Saved!')

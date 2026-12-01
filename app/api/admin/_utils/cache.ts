@@ -7,6 +7,24 @@ export const noStoreHeaders = {
   'Vercel-CDN-Cache-Control': 'no-store',
 }
 
+export function versionedNoStoreHeaders(etag: string) {
+  return { ...noStoreHeaders, ETag: etag }
+}
+
+export function storageWriteErrorResponse(error: unknown) {
+  if (!error || typeof error !== 'object' || !('statusCode' in error)) return null
+
+  const statusCode = error.statusCode
+  if (statusCode !== 409 && statusCode !== 428) return null
+
+  const message =
+    statusCode === 409
+      ? 'This content changed in another admin session. Reload the latest version before saving again.'
+      : 'Content version is missing. Reload this editor before saving.'
+
+  return NextResponse.json({ error: message }, { status: statusCode, headers: noStoreHeaders })
+}
+
 export function revalidatePublicPages(paths: string[]) {
   for (const path of new Set(paths)) {
     revalidatePath(path)

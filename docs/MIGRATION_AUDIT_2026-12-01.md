@@ -1,6 +1,18 @@
 # Migration audit — 1 December 2026
 
-This is the current audit checkpoint, supplementing SPACES-RUNBOOK.md rather than replacing its architecture. Production, DNS, resources, credentials, source code and design were not changed. No commit or push was made. Existing local edits and unrelated projects were preserved.
+## Live update — 2 December 2026
+
+The owner approved provisioning and testing one $5/month App Platform service plus the $5/month Spaces subscription. Domain/DNS work is deferred; retirement of old infrastructure still needs approval. No App or new Spaces bucket was created in this checkpoint.
+
+The published migration head is `e0dafedf090eb7ed3b974b84b9d8f4dc9f2d85de`; CI run `46670548896` passed. Owner completed OAuth for active Bravo `bravo-migration`. A free `Bravo Brazilian Steakhouse` project was created (ID `0ab6306c-baf9-476f-9014-36ddfe70fa30`); `apps list` is empty and `.do/app.yaml` validates. The new project has no resources assigned. A read-only project-resource listing shows `bravo-backup-c0df1489`, `bravo-content-c0df1489`, and `bravo-staging-c0df1489` assigned to `first-project`, with `sgp1` endpoints and API status `ok`. Their contents, privacy/ACL, purpose, and billing remain unknown. Two existing keys (one staging-scoped read/write, one account-wide full-access) have unknown creator/purpose. Do not use, reveal, modify, or revoke existing keys or reassign/create buckets before review.
+
+DO billing shows $0.00 estimated December balance, $0.01 total usage offset by credits, $4.99 remaining signup credit, and a primary payment method; no backup method is configured. The page does not clarify future Spaces subscription charges; actual incremental cost is not established.
+
+Authenticated Cloudflare confirms account `c0ca9a7ccf6b8acc9cba9f055f6d2257`, R2 bucket `bravo-admin-storage` (81 objects / 65.64 MB; Public Access enabled), and its matching endpoint. User token `bravo-r2-migration-readonly-20261201` is Object Read only, bucket-scoped, expires 31 December 2026, and the current S3 pair is saved only in ignored `.env.local`; `R2_SESSION_TOKEN` is absent. Verified backup `.migration-tests/r2-source-20261202-000148` contains 81 remote objects (65,638,096 bytes), 64 local files, 8 JSON documents, and 145 entries total; all checksums passed and source inventory remained stable. The initial local credentials failed. The first token roll's one-time values appeared in a browser-tool snapshot; the same scoped token was immediately rolled again, invalidating those values, and the fresh pair was transferred directly into `.env.local` without returning it in tool output. The new credentials passed the full read-only snapshot. The account-wide Admin Read & Write token was not used or changed; no R2 object was modified.
+
+Vercel names-only scope check: Preview has `CONTENT_READ_ONLY` (value not verified), no R2/admin variable names, and shared unused Blob identifiers; Telegram variable names are Production-only. Production currently lacks R2/admin variable names. Public homepage, menu, and contact pages returned HTTP 200; do not modify or redeploy Vercel Production. Preserve existing worktree files and all credential/customer data.
+
+## Historical audit snapshot — 1 December 2026 (superseded by this live update)
 
 ## Confirmed decisions
 

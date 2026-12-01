@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { AdminLayout, btnPrimary } from '../components/AdminLayout'
-import { fetchAdminJson } from '../components/adminStorage'
+import { fetchAdminJson, saveAdminJson } from '../components/adminStorage'
 import {
   parseFooterSettings,
   type FooterSettings,
@@ -138,7 +138,7 @@ export default function AdminSettingsPage() {
     setError('')
     setMessage('')
     try {
-      const response = await fetch('/api/admin/footer-settings', {
+      const response = await saveAdminJson('/api/admin/footer-settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(settings),

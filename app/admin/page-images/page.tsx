@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { AdminLayout, Toast, input, btnPrimary, btnSecondary, btnDanger } from '../components/AdminLayout'
-import { fetchAdminJson } from '../components/adminStorage'
+import { fetchAdminJson, saveAdminJson } from '../components/adminStorage'
 
 type PageImages = {
   homeHero: string
@@ -133,7 +133,7 @@ export default function AdminPageImages() {
   }, [])
 
   async function saveToKV(data: PageImages): Promise<boolean> {
-    const res = await fetch('/api/admin/page-images', {
+    const res = await saveAdminJson('/api/admin/page-images', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
@@ -151,7 +151,7 @@ export default function AdminPageImages() {
     const heroImage = extraHeroes[page].heroImage
     try {
       const current = await fetchAdminJson<Record<string, unknown>>(url)
-      const res = await fetch(url, {
+      const res = await saveAdminJson(url, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...current, heroImage }),
@@ -238,8 +238,8 @@ export default function AdminPageImages() {
       if (!res.ok) { alert('Upload failed: ' + (d.error ?? res.status)); return }
       if (d.url) {
         const url = EXTRA_API[page]
-        const current = await fetch(url, { cache: 'no-store' }).then(r => r.json())
-        const saveRes = await fetch(url, {
+        const current = await fetchAdminJson<Record<string, unknown>>(url)
+        const saveRes = await saveAdminJson(url, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ...current, heroImage: d.url }),

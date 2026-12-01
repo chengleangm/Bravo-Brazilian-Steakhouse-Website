@@ -1,5 +1,27 @@
 # Handover: resume here
 
+## Local admin-concurrency validation follow-up — 2 December 2026
+
+The existing uncommitted admin concurrency implementation passed local validation: `npm test` passed 14/14 tests, `npx tsc --noEmit` passed, and `npm run build` passed (with the existing Next.js middleware deprecation warning). An isolated HTTP acceptance using fake local S3 storage verified two admin sessions saving against the same version: one save succeeded and the stale save returned a conflict. After restarting the isolated app, the saved admin JSON matched its expected content and the uploaded image bytes matched the original.
+
+The isolated app's `/api/health` returned 503 after restart because the fake S3 fixture's `ListObjectsV2` request returned `NoSuchKey`. Content and image readback passed independently. This is an unresolved local fixture/listing limitation; it is not evidence of a production Spaces failure or a passing health check. Cloud concurrency acceptance remains outstanding. The current keyed lock is process-local, not distributed; do not enable multiple concurrent app writers until shared atomic coordination is implemented and verified.
+
+The isolated app, launcher and fixture processes (PIDs 15760, 12000 and 10324) were stopped; ports 3110, 59000 and 55432 were confirmed closed. Only `.migration-tests/admin-concurrency-acceptance-20261202` was removed. Other migration backups, fixtures and worktree changes remain untouched.
+
+Copilot Browser Use setup remains incomplete. VS Code 1.148.0 and Node.js 24.12.0 meet the extension's stated prerequisites. The official GitHub Copilot toolbar icon is visible in Chrome, but its connection to Browser Use is not confirmed. The VS Code extension manager reported no loaded Copilot CLI extensions; Browser Use is not confirmed enabled or connected. UI interruptions prevented completing setup, and subsequent user input in Chrome was respected. This session did not enter credentials/MFA or change account settings. Resume by observing the current VS Code/Chrome state and following the extension's official setup flow; do not bypass authentication or security controls.
+
+No code or documentation has been committed, pushed or deployed for this follow-up. The worktree was already substantially modified; preserve unrelated files and stage only reviewed paths. The current migration App and imported Spaces bucket remain read-only and were not contacted for these local tests.
+
+## Domain-session preparation — 2 December 2026
+
+Owner now authorizes preparation of bravobraziliansteakhouse.com and www on the existing Bravo App; DNS cutover still requires confirmed migration readiness and separate final approval. Source code, deployment settings, credentials, Spaces and other-session work are outside this session's scope. No cloud configuration or DNS was changed.
+
+Read-only CLI confirmed App 8122a19a-5ea5-42b7-9200-3dc9c8582256 (bravo-website), sgp, ACTIVE deployment aeda24e0-5b89-4991-9473-0f0dd31737b7, migration/digitalocean-spaces, and no custom domains. SITE_URL/APP_ORIGIN still use https://bravo-website-jp66o.ondigitalocean.app; CONTENT_READ_ONLY=true and SITE_INDEXABLE=false. Migration-session readiness acknowledgement is still required; shared worktree has ongoing concurrency edits and was left untouched. This note is an asynchronous handoff, not confirmation from the other session.
+
+Authoritative DNS: ns17.domaincontrol.com / ns18.domaincontrol.com. Apex A records: 3.33.130.190 and 15.197.148.33 (authoritative TTL 600); www CNAME points to apex. Limited public-query evidence saved in ignored .migration-tests/domain-public-dns-20261202.json; this is NOT a full zone backup. Native Resolve-DnsName did not support CAA by name. Full GoDaddy export, email/subdomain inventory, CAA/DNSSEC checks and exact App DNS instructions remain pending.
+
+GoDaddy delegated-access URL was opened in normal Chrome and redirected to sign-in. User replied "no" to the sign-in request; authentication remains unconfirmed. Resume only after resolving login, then export the full zone and prepare both domains without changing DNS. Preserve GoDaddy nameservers and all email records. Coordinate readiness and production hostname settings with the migration session before final approval; no launch approval was requested or received.
+
 ## Latest checkpoint — deployment persistence acceptance, 2 December 2026
 
 The App was restored from the empty isolated test bucket to imported bucket `bravo-website-prod-c0df1489` with `CONTENT_READ_ONLY=true` and `SITE_INDEXABLE=false`. Restoration deployment `c4410a69-0281-4a38-8110-1a014238d262` reached ACTIVE. Publishing commit `813c3c318baa429e0171d81995ee9050ca480382` then triggered auto-deployment `6660c9b0-e680-468e-a83c-fdd489fb3364`, which also reached ACTIVE; post-deploy health and read-only admin checks passed. The App remains on the migration branch in Singapore at `https://bravo-website-jp66o.ondigitalocean.app`, and `deploy_on_push=true` is active for `migration/digitalocean-spaces`. Query `doctl` for the current deployment ID after future pushes. No changes were made to the imported bucket's contents.
@@ -186,3 +208,9 @@ The required local code-change persistence sequence is complete. Actual DigitalO
 
 ## Docker recovered without deleting data
 After the full WSL backend restart, docker ps and docker system df succeeded. Both existing Blue House Gym containers restarted (health initially starting). Disk inventory: images 12.67 GB, build cache 8.955 GB with 6.589 GB reclaimable, volumes 1.803 GB. No Docker pruning was needed because Windows already has over 18 GB free. All Docker volumes preserved. Latest Linux build resumed with log `.migration-tests/recovered-docker-build.log`.
+
+## Domain access and backup verified � 2 December 2026
+
+GoDaddy delegated access now works in the Bravo Brazilian Chrome profile (client Peter Michel, Domains Only). Correct domain bravobraziliansteakhouse.com inspected; similarly spelled bravobraziliansteakouse.com was not modified. Full GoDaddy zone export downloaded and copied to ignored .migration-tests/godaddy-zone-before-cutover-20261202.txt; SHA256 84912388C5CEDCA46E23A593B2DEFD1CBB54C14F547DF3BC480C2DA43CEB9F7D. Seven records: apex A Parked (TTL600), two NS (ns17/ns18.domaincontrol.com), www CNAME apex, _domainconnect CNAME _domainconnect.gd.domaincontrol.com, SOA, and _dmarc TXT (all other TTL3600). No MX, SPF, DKIM, AAAA or CAA records appear in full export. Preserve DMARC and all unrelated records. Parked is a GoDaddy-specific export value, not a literal IP for generic zone import; public apex addresses recorded separately. DNSSEC tab shows Turn On DNSSEC (currently off); no security setting changed.
+
+No DNS or DigitalOcean settings changed. DigitalOcean app page opened in this Chrome profile but requests sign-in. CLI authentication worked earlier; full-spec app mutation has not been attempted because the other migration session is active and deployment settings are out of scope. Domain preparation remains pending in DigitalOcean; readiness acknowledgement and final cutover approval still outstanding. Next: authenticated App Networking inspection, obtain exact domain DNS targets, prepare apex PRIMARY and www ALIAS using external DNS, preserve all unrelated app settings and coordinate before any action that triggers deployment. Do not infer readiness from successful domain access.
