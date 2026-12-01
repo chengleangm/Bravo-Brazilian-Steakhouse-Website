@@ -10,6 +10,7 @@ export async function GET() {
     if (process.env.CONTENT_STORE === 'postgres') await getDatabase().query('SELECT name FROM content_documents LIMIT 1')
     if (process.env.CONTENT_STORE === 'spaces') {
       if (process.env.STORAGE_PROVIDER !== 'spaces') throw new Error('Spaces configuration required')
+      // Health checks verify access only and must never initialize or mutate stored content.
       const client = getS3Client()
       if (!client) throw new Error('Storage unavailable')
       await client.send(new ListObjectsV2Command({ Bucket: getR2Env().bucket, Prefix: 'config/', MaxKeys: 1 }))
