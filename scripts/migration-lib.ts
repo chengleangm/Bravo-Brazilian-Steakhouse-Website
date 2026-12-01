@@ -45,7 +45,7 @@ export async function inventory(store: ReturnType<typeof objectStore>) {
   let token: string | undefined
   do {
     const page = await store.client.send(new ListObjectsV2Command({ Bucket: store.bucket, ContinuationToken: token }))
-    for (const item of page.Contents || []) if (item.Key && !item.Key.endsWith('/')) objects.push({ key: item.Key, etag: item.ETag, size: item.Size })
+    for (const item of page.Contents || []) if (item.Key) objects.push({ key: item.Key, etag: item.ETag, size: item.Size })
     token = page.IsTruncated ? page.NextContinuationToken : undefined
   } while (token)
   return objects.sort((a, b) => a.key.localeCompare(b.key))

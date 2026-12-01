@@ -34,6 +34,8 @@ test('Spaces import resumes identical objects, preserves metadata, and refuses n
     const bytes = Buffer.from('fixture photo')
     const digest = await saveBytes(dir, bytes)
     const snapshot: Snapshot = { version: 1, source: 'spaces', createdAt: new Date().toISOString(), documents: { menu: { price: 42 } }, entries: [{ origin: 'remote', key: 'photo.jpg', hash: digest, size: bytes.length, contentType: 'image/jpeg', metadata: { Metadata: { owner: 'fixture' }, CacheControl: 'max-age=60', ContentDisposition: 'inline' } }] }
+    const documentBytes = Buffer.from('{\n  "price": 42\n}\n')
+    snapshot.entries.push({ origin: 'remote', key: 'config/menu.json', hash: await saveBytes(dir, documentBytes), size: documentBytes.length, contentType: 'application/json; charset=utf-8', metadata: { Metadata: { owner: 'menu-fixture' }, CacheControl: 'no-store', ContentLanguage: 'en' } })
     await writeManifest(dir, snapshot)
     await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
     const address = server.address() as { port: number }
@@ -44,6 +46,9 @@ test('Spaces import resumes identical objects, preserves metadata, and refuses n
     assert.equal(writes, 2)
     assert.equal(objects.get('/fixture/photo.jpg')!.headers['x-amz-meta-owner'], 'fixture')
     assert.equal(objects.get('/fixture/photo.jpg')!.headers['cache-control'], 'max-age=60')
+    assert.deepEqual(objects.get('/fixture/config/menu.json')!.bytes, documentBytes)
+    assert.equal(objects.get('/fixture/config/menu.json')!.headers['x-amz-meta-owner'], 'menu-fixture')
+    assert.equal(objects.get('/fixture/config/menu.json')!.headers['cache-control'], 'no-store')
     await run('--apply', '--resume')
     assert.equal(writes, 2, 'identical resume must not rewrite objects')
     await assert.rejects(run('--apply'), /Destination bucket must be empty/)

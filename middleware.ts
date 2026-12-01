@@ -5,6 +5,14 @@ const PUBLIC_READ_APIS = /^\/api\/admin\/(menu-items|page-images|site-images|gal
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
+  // Only the explicitly approved alias redirects; staging hosts remain usable.
+  if (request.nextUrl.hostname === 'www.bravobraziliansteakhouse.com') {
+    const target = request.nextUrl.clone()
+    target.protocol = 'https:'
+    target.hostname = 'bravobraziliansteakhouse.com'
+    target.port = ''
+    return NextResponse.redirect(target, 308)
+  }
 
   if (pathname.startsWith('/api/admin') && !['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
     const origin = request.headers.get('origin')
@@ -38,5 +46,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/api/admin/:path*'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
 }

@@ -1,5 +1,21 @@
 # Environment inventory
 
+## Execution checkpoint — 1 December 2026 (cost approved)
+
+Owner explicitly approved provisioning one $5/month App Platform service and the $5/month Spaces subscription, and authorized committing/pushing validated changes to the migration branch. DNS cutover and infrastructure removal remain unapproved. Domain is bravobraziliansteakhouse.com with HTTPS www-to-root redirect. Account identity is Bravo; never use another doctl context.
+
+Local fixes now implement route-specific canonical/OG metadata, the corrected sitemap including /location, /events -> /promotions, a 308 www redirect preserving paths/query, JSON object metadata preservation and byte-exact Spaces document restores. Inventory now includes slash-ending objects and import retains non-document config objects. Eleven automated tests passed, TypeScript passed, production build passed, and lint passed with 28 existing warnings. No website design change. Cloud acceptance remains pending.
+
+Vercel: CONTENT_READ_ONLY was explicitly set true for Preview and Telegram removed from Preview. Verification found this CLI's removal of a shared variable also removed the other scopes; restore the same Telegram values to Production and Development from the protected export, without a Production deploy. R2/admin names are also absent from current Production configuration, although this agent did not remove them. Existing deployment snapshots may keep the live site functional, but do not redeploy Production until its environment is recovered. Existing old Preview deployments remain; deletion is not authorized. Do not describe scope removal as revocation of captured credentials.
+
+Provisioning attempt through supported API: POST /v2/spaces/keys returned 403 Forbidden (not authorized). No key or bucket was created. Existing token can read account/apps and validate the spec, but lacks Spaces credential-creation permission. Secure provisioning helper is ignored under .migration-tests; it verifies Bravo account UUID/email and uses Windows DPAPI outside the repository for any future secrets. Never print or commit credentials. Authentication/permission intervention may be required; do not bypass browser security controls.
+
+
+## Current audit checkpoint — 1 December 2026
+
+See [MIGRATION_AUDIT_2026-12-01.md](MIGRATION_AUDIT_2026-12-01.md) for the current audit and manual setup sequence. This supersedes older pending-domain and billing-403 statements: user confirms GoDaddy access, primary https://bravobraziliansteakhouse.com and HTTPS www permanent redirect to root. Billing/cost approval is still pending. Explicit bravo-migration account check is active, app list empty, and canonical spec validation succeeds; no provisioning is authorized or performed. Current Preview listing has no R2/admin variables and includes CONTENT_READ_ONLY (value unverified), but Telegram credentials remain shared; old deployment snapshots are not revoked by scope changes. No Vercel mutation occurred. Branch remains 49c51b5 with passing remote CI. Canonical/OG metadata, sitemap route mismatch, JSON object metadata preservation and actual cloud/integration acceptance remain open. Prior passing local checks were not repeated. No code/design, DNS, production, unrelated project, commit or push changes occurred.
+
+
 ## Vercel Preview isolation check — 27 November 2026
 
 Names-only `vercel env ls preview` confirmed that `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`, and `ADMIN_PASSWORD` are assigned to Preview. `ADMIN_SESSION_SECRET`, `CONTENT_READ_ONLY`, `STORAGE_PROVIDER`, and `CONTENT_STORE` were not listed. No values were read.
@@ -12,7 +28,7 @@ This is not full storage isolation: Preview still has production R2 credentials 
 
 In Vercel project `bravo-brazilian-steakhouse-website` → **Settings → Environment Variables**, remove the **Preview** target only from `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`, and `ADMIN_PASSWORD`; preserve their existing Production targets. Add `CONTENT_READ_ONLY=true` to Preview only and keep `ADMIN_SESSION_SECRET` absent until Preview is connected exclusively to isolated storage. Verify names and targets using `vercel env ls preview` and a names-only Production listing; do not read values. Then create a fresh safe Preview deployment and verify it has no production storage variables.
 
-The latest checked Preview URLs were `bravo-brazilian-steakhouse-website-jatn6tksf.vercel.app`, `bravo-brazilian-steakhouse-website-aam5wm6b1.vercel.app`, and `bravo-brazilian-steakhouse-website-f4gubbh8w.vercel.app`; re-list before acting. Existing deployments may retain their environment snapshots. Check project Preview Deployment Protection and restrict access to team members if available, but recognize that protection does not revoke embedded credentials. Deletion of old Preview deployments requires explicit owner approval.
+The three Preview deployments initially checked were `bravo-brazilian-steakhouse-website-jatn6tksf.vercel.app`, `bravo-brazilian-steakhouse-website-aam5wm6b1.vercel.app`, and `bravo-brazilian-steakhouse-website-f4gubbh8w.vercel.app`. The approved documentation push to commit `49c51b5` then created the Ready Preview `bravo-brazilian-steakhouse-website-14nrywx73.vercel.app`; unauthenticated auth and menu-write probes returned 401, with the response source undetermined. Production deployments remained unchanged, and GitHub Actions run `45883173310` passed for this commit. Re-list before acting. Existing deployments may retain their environment snapshots. Check project Preview Deployment Protection and restrict access to team members if available, but recognize that protection does not revoke embedded credentials. Deletion of old Preview deployments requires explicit owner approval.
 
 For Preview write testing, use a separate private Spaces bucket with a bucket-scoped key, `STORAGE_PROVIDER=spaces`, `CONTENT_READ_ONLY=true` by default, and distinct Preview admin credentials. Never point Preview at production R2 or the production Spaces bucket.
 

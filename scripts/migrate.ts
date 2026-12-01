@@ -78,7 +78,7 @@ async function main() {
         }
       }
       const documents = snapshot.source === 'r2' ? rewriteDocuments(snapshot, origins) : snapshot.documents
-      const media = snapshot.entries.filter(e => e.origin !== 'data' && !e.key.startsWith('config/'))
+      const media = snapshot.entries.filter(e => e.origin !== 'data' && !(e.origin === 'remote' && /^config\/[^/]+\.json$/.test(e.key)))
       console.log(JSON.stringify({ plan: command === 'import-spaces' ? 'Import into empty Spaces bucket; copy and read-back verify all content/media' : 'Insert into empty database; copy and verify media without replacing different objects', documents: Object.keys(documents), mediaObjects: media.length, apply }))
       if (!apply) return
       if (command === 'import-spaces') {
@@ -86,8 +86,18 @@ async function main() {
         if (store.endpoint === process.env.R2_ENDPOINT && store.bucket === process.env.R2_BUCKET_NAME) throw new Error('Source and destination must differ')
         const existing = await inventory(store)
         if (existing.length && !process.argv.includes('--resume')) throw new Error('Destination bucket must be empty; import will not overwrite edits')
+        const documentObjects = new Map<string, { bytes: Buffer; contentType: string; metadata?: import('./migration-lib').ObjectMetadata }>()
+        for (const [name, body] of Object.entries(documents)) {
+          if (!/^[a-zA-Z0-9_-]+$/.test(name)) throw new Error('Invalid content document name')
+          const original = snapshot.entries.find(e => e.origin === 'remote' && e.key === `config/${name}.json`)
+          if (original?.metadata?.ContentEncoding) throw new Error('Encoded JSON requires explicit decoding before migration')
+          documentObjects.set(name, {
+            bytes: snapshot.source === 'spaces' && original ? await readBytes(dir, original) : Buffer.from(JSON.stringify(body)),
+            contentType: original?.contentType || 'application/json', metadata: original?.metadata,
+          })
+        }
         const expected = new Map(media.map(entry => [targetKey(entry), entry.hash]))
-        for (const [name, body] of Object.entries(documents)) expected.set(`config/${name}.json`, createHash('sha256').update(JSON.stringify(body)).digest('hex'))
+        for (const [name, object] of documentObjects) expected.set(`config/${name}.json`, createHash('sha256').update(object.bytes).digest('hex'))
         // Preflight the entire destination before writing anything on resume.
         for (const item of existing) {
           if (!expected.has(item.key)) throw new Error('Destination contains unrelated/new objects; refusing resume')
@@ -96,9 +106,8 @@ async function main() {
         }
         // Destination stays offline/read-only throughout import. Media first, content last.
         for (const entry of media) await copyMissingObject(store, targetKey(entry), await readBytes(dir, entry), entry.contentType, entry.metadata)
-        for (const [name, body] of Object.entries(documents)) {
-          if (!/^[a-zA-Z0-9_-]+$/.test(name)) throw new Error('Invalid content document name')
-          await copyMissingObject(store, `config/${name}.json`, Buffer.from(JSON.stringify(body)), 'application/json')
+        for (const [name, object] of documentObjects) {
+          await copyMissingObject(store, `config/${name}.json`, object.bytes, object.contentType, object.metadata)
         }
         console.log('Imported and read-back verified content and media in isolated Spaces destination. Source unchanged.')
         return
