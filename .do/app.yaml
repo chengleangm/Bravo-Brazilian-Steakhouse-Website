@@ -18,13 +18,13 @@ services:
       initial_delay_seconds: 30
     envs:
       - key: SITE_URL
-        value: https://bravo-website-jp66o.ondigitalocean.app
+        value: https://bravobraziliansteakhouse.com
         scope: RUN_AND_BUILD_TIME
       - key: SITE_INDEXABLE
         value: "false"
         scope: RUN_AND_BUILD_TIME
       - key: APP_ORIGIN
-        value: https://bravo-website-jp66o.ondigitalocean.app
+        value: https://bravobraziliansteakhouse.com
         scope: RUN_TIME
       - key: NODE_OPTIONS
         value: --max-old-space-size=256

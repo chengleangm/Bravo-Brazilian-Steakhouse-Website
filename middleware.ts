@@ -6,7 +6,12 @@ const PUBLIC_READ_APIS = /^\/api\/admin\/(menu-items|page-images|site-images|gal
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
   // Only the explicitly approved alias redirects; staging hosts remain usable.
-  if (request.nextUrl.hostname === 'www.bravobraziliansteakhouse.com') {
+  const requestHosts = [
+    request.nextUrl.hostname,
+    request.headers.get('host')?.split(',')[0]?.trim(),
+    request.headers.get('x-forwarded-host')?.split(',')[0]?.trim(),
+  ].map((host) => host?.toLowerCase().replace(/:\d+$/, ''))
+  if (requestHosts.includes('www.bravobraziliansteakhouse.com')) {
     const target = request.nextUrl.clone()
     target.protocol = 'https:'
     target.hostname = 'bravobraziliansteakhouse.com'
