@@ -1,6 +1,44 @@
 # MASTER TASK — COMPLETE WEBSITE MIGRATION TO DIGITALOCEAN
 
-## Execution checkpoint — 1 December 2026 (cost approved)
+## Latest acceptance checkpoint — 2 December 2026
+
+The user authorized the $10/month App Platform + Spaces base target and infrastructure testing. The App is restored to imported bucket `bravo-website-prod-c0df1489`, with writes disabled and indexing disabled. Active deployment is `c4410a69-0281-4a38-8110-1a014238d262`; branch is `migration/digitalocean-spaces`, and DigitalOcean auto-deploy is enabled only for that branch. Health, public routes, footer GET, admin login and read-only admin status passed after restoration. Do not write to the imported bucket or switch the App to legacy `main`.
+
+The actual isolated Spaces acceptance test passed: admin content create/edit, image upload and checksum readback; persistence across a GitHub-triggered deploy, restart and DigitalOcean rollback; and preservation of the prior active deployment after a controlled build failure. Test data was removed and the isolated bucket verified empty. GitHub run `46738601687` passed for `c241213`; the commit auto-deployed to DigitalOcean. No imported-bucket content was modified.
+
+The migration is not production-ready. Before enabling writes/cutover, complete concurrent/stale edit protection, isolated remote backup/restore, 512 MiB memory validation, billing recheck and isolated Telegram testing. Same-bucket app rollback passed using the isolated test bucket; the imported bucket was not modified. Remote automatic backups are not enabled. Production-branch promotion, Vercel retirement and DNS are separate gates; domain/DNS is deferred. Branch protection on `main` requires the strict `Tests, lint and build` check and prevents force-push/deletion, but reviewer-count and PR-only requirements are not configured. Preserve unrelated worktree changes and do not repeat already-passed tests without relevant changes.
+
+## Prior execution checkpoint — 2 December 2026 (read-only App deployed)
+
+The owner authorized the $10/month base target and App Platform/Spaces provisioning, migration and testing. Domain/DNS remains deferred; Vercel Production changes, old-infrastructure retirement and production writes require separate approval.
+
+The published migration branch remains `migration/digitalocean-spaces` at `e0dafedf090eb7ed3b974b84b9d8f4dc9f2d85de`; Actions run `46670548896` passed. Existing 11 tests, TypeScript, build and lint results remain the latest. `.do/app.yaml` and migration docs now have local uncommitted changes; preserve unrelated worktree changes.
+
+App `8122a19a-5ea5-42b7-9200-3dc9c8582256` is active in Singapore on `apps-s-1vcpu-0.5gb`, from the migration branch, at `https://bravo-website-jp66o.ondigitalocean.app`. GitHub access exposes only the Bravo repository. Both initial deployment `526d5121-cf03-4162-86c8-b0964b8692de` and config deployment `3effc305-32e5-4078-ae93-511891dad064` are active. `.do/app.yaml` records actual origin; `deploy_on_push=false`, `CONTENT_READ_ONLY=true`, and `SITE_INDEXABLE=false`.
+
+Read-only health, admin authentication/status, footer GET, public routes, canonical/noindex, sitemap and robots checks passed. Storage is ready; admin content save and media upload are disabled. The imported private bucket remains untouched.
+
+Security incident: a secret-bearing validation unexpectedly echoed temporary values. The exposed bucket-scoped Spaces key was revoked and replaced; DO-only admin/session values were regenerated before deployment. Do not reuse prior values or validate secret-bearing specs. No R2 source or Vercel Production credentials were involved.
+
+Next: verify billing; test cloud writes/uploads/persistence/restore/rollback only with isolated storage; validate 512 MiB memory behavior; use an isolated Telegram test chat. Keep content read-only and do not change DNS, Vercel Production, GitHub Pages or old infrastructure.
+
+## Historical pre-deployment checkpoint — 2 December 2026
+
+The owner authorized the $10/month base target (one $5/month App Platform service plus the $5/month Spaces subscription) and authorized provisioning, migration, and testing. Domain/DNS work is deferred; deletion or retirement of existing infrastructure still requires approval. A dedicated Singapore Spaces bucket was created and the verified source snapshot was imported; no App Platform service or live-site cutover exists.
+
+The published migration branch is `migration/digitalocean-spaces` at `e0dafedf090eb7ed3b974b84b9d8f4dc9f2d85de`; GitHub Actions run `46670548896` passed. The existing report records 11 tests, TypeScript, production build, and lint passing. Preserve unrelated worktree changes and do not repeat successful checks without a relevant code change.
+
+DigitalOcean OAuth was completed in `bravo-migration`; the free Bravo project exists (ID `0ab6306c-baf9-476f-9014-36ddfe70fa30`). The dedicated bucket `bravo-website-prod-c0df1489` is in Singapore and contains the imported baseline: 127 media/other objects and 8 JSON documents. A scoped read/write key is stored only in ignored `.env.local`; fresh DO admin password/session values are locally staged under `DO_ADMIN_PASSWORD` and `DO_ADMIN_SESSION_SECRET`. An unusable first key created during transfer was removed. The three older `first-project` buckets and their two existing keys remain untouched; provenance, purpose, contents, privacy, and cost are not established. The new bucket's S3 ACL/policy queries returned AccessDenied, but an explicitly private test object received HTTP 403 from anonymous GET and was deleted. Do not claim ACL enumeration succeeded.
+
+The imported destination was backed up and compared with the source import plan: 135 objects, 8 documents, zero missing or unexpected keys, and zero content/hash/type/metadata mismatches. R2 and Vercel Production were not modified. App Platform remains empty because `doctl apps create` returned HTTP 400 `GitHub user not authenticated`; GitHub sudo confirmation is still pending in the browser. The current billing amount after bucket creation has not been rechecked; the authorized base target remains $10/month.
+
+Authenticated Cloudflare confirms account `c0ca9a7ccf6b8acc9cba9f055f6d2257`, R2 bucket `bravo-admin-storage` (81 objects / 65.64 MB; Public Access enabled). The active User API token `bravo-r2-migration-readonly-20261201` is Object Read only, scoped to this bucket, expiring 31 December 2026. Its current S3 access pair is stored only in ignored `.env.local`; `R2_SESSION_TOKEN` is removed. A complete read-only snapshot at `.migration-tests/r2-source-20261202-000148` verified 81 remote objects (65,638,096 bytes), 64 local files, 8 JSON documents, and 145 entries total; all checksums passed and available S3 metadata was captured (no optional metadata fields were returned). The source inventory was stable before/after backup. The first token roll's one-time values appeared in a browser-tool snapshot; the same scoped token was immediately rolled again, invalidating that pair, and the fresh pair was transferred directly into `.env.local` without being returned in tool output. The new pair successfully read and backed up all source objects. Do not use the invalidated pair or the existing account-wide Admin Read & Write token.
+
+Vercel Preview currently lists `CONTENT_READ_ONLY` (value not verified), no R2/admin variable names, and shared unused Blob identifiers. Telegram variable names are Production-only. Production's current variable listing lacks R2/admin names; live public pages returned HTTP 200. Do not modify or redeploy Vercel Production; existing Preview snapshots may retain older values. No DNS, production-write, or old-infrastructure change has occurred.
+
+Immediate next steps: finish GitHub sudo confirmation for the DigitalOcean GitHub integration, then retry App creation from the canonical `.do/app.yaml` plus an ephemeral secret-bearing spec generated from ignored `.env.local`. Configure the app read-only, set its generated `APP_ORIGIN`/`SITE_URL`, and validate the health endpoint and public pages. Keep the imported Spaces bucket authoritative and do not enable admin writes until isolated cloud persistence/restore and rollback tests pass. Recheck billing before further paid resources. Do not use the pre-existing `first-project` buckets or keys. Domain/DNS work remains deferred; do not modify Vercel Production, GitHub Pages, R2 source data, or old infrastructure.
+
+## Historical execution checkpoint — 1 December 2026
 
 Owner explicitly approved provisioning one $5/month App Platform service and the $5/month Spaces subscription, and authorized committing/pushing validated changes to the migration branch. DNS cutover and infrastructure removal remain unapproved. Domain is bravobraziliansteakhouse.com with HTTPS www-to-root redirect. Account identity is Bravo; never use another doctl context.
 
@@ -11,7 +49,7 @@ Vercel: CONTENT_READ_ONLY was explicitly set true for Preview and Telegram remov
 Provisioning attempt through supported API: POST /v2/spaces/keys returned 403 Forbidden (not authorized). No key or bucket was created. Existing token can read account/apps and validate the spec, but lacks Spaces credential-creation permission. Secure provisioning helper is ignored under .migration-tests; it verifies Bravo account UUID/email and uses Windows DPAPI outside the repository for any future secrets. Never print or commit credentials. Authentication/permission intervention may be required; do not bypass browser security controls.
 
 
-## Current audit checkpoint — 1 December 2026
+## Historical audit checkpoint — 1 December 2026 (superseded by current execution checkpoint above)
 
 See [MIGRATION_AUDIT_2026-12-01.md](MIGRATION_AUDIT_2026-12-01.md) for the current audit and manual setup sequence. This supersedes older pending-domain and billing-403 statements: user confirms GoDaddy access, primary https://bravobraziliansteakhouse.com and HTTPS www permanent redirect to root. Billing/cost approval is still pending. Explicit bravo-migration account check is active, app list empty, and canonical spec validation succeeds; no provisioning is authorized or performed. Current Preview listing has no R2/admin variables and includes CONTENT_READ_ONLY (value unverified), but Telegram credentials remain shared; old deployment snapshots are not revoked by scope changes. No Vercel mutation occurred. Branch remains 49c51b5 with passing remote CI. Canonical/OG metadata, sitemap route mismatch, JSON object metadata preservation and actual cloud/integration acceptance remain open. Prior passing local checks were not repeated. No code/design, DNS, production, unrelated project, commit or push changes occurred.
 

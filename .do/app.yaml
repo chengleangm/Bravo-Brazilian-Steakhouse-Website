@@ -1,4 +1,4 @@
-# Template only. Review/push the local changes and add runtime secrets in the DO console.
+# Canonical Bravo migration-branch App spec. Keep runtime secrets out of this file.
 # $5 app + $5 Spaces base subscription. No database service or seed on deploy.
 name: bravo-website
 region: sgp
@@ -7,7 +7,7 @@ services:
     github:
       repo: chengleangm/Bravo-Brazilian-Steakhouse-Website
       branch: migration/digitalocean-spaces
-      deploy_on_push: false
+      deploy_on_push: true
     dockerfile_path: Dockerfile
     source_dir: /
     instance_count: 1
@@ -17,9 +17,15 @@ services:
       http_path: /api/health
       initial_delay_seconds: 30
     envs:
+      - key: SITE_URL
+        value: https://bravo-website-jp66o.ondigitalocean.app
+        scope: RUN_AND_BUILD_TIME
       - key: SITE_INDEXABLE
         value: "false"
         scope: RUN_AND_BUILD_TIME
+      - key: APP_ORIGIN
+        value: https://bravo-website-jp66o.ondigitalocean.app
+        scope: RUN_TIME
       - key: NODE_OPTIONS
         value: --max-old-space-size=256
         scope: RUN_TIME
