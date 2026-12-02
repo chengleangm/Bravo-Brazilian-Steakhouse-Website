@@ -22,17 +22,40 @@ export class BlobVersionRequiredError extends Error {
   }
 }
 
+export type BlobVersion = {
+  etag: string
+  objectExists?: boolean
+  storageEtag?: string
+}
+
 export function getBlobEtag(value: unknown): string {
   const serialized = JSON.stringify(value ?? null) ?? 'null'
   const digest = createHash('sha256').update(serialized).digest('hex')
   return `"${digest}"`
 }
 
+export function isBlobConditionalWriteConflict(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const candidate = error as {
+    name?: unknown
+    Code?: unknown
+    code?: unknown
+    $metadata?: { httpStatusCode?: unknown }
+  }
+  const names = [candidate.name, candidate.Code, candidate.code]
+  return (
+    names.includes('PreconditionFailed') ||
+    names.includes('ConditionalRequestConflict') ||
+    candidate.$metadata?.httpStatusCode === 409 ||
+    candidate.$metadata?.httpStatusCode === 412
+  )
+}
+
 export async function withBlobWriteLock<T>(
   key: string,
   expectedEtag: string | null,
-  readCurrentEtag: () => Promise<string>,
-  write: () => Promise<T>,
+  readCurrentVersion: () => Promise<BlobVersion>,
+  write: (version: BlobVersion) => Promise<T>,
 ): Promise<T> {
   if (!expectedEtag) throw new BlobVersionRequiredError()
 
@@ -50,10 +73,11 @@ export async function withBlobWriteLock<T>(
 
   await previous
   try {
-    if ((await readCurrentEtag()) !== expectedEtag) {
+    const currentVersion = await readCurrentVersion()
+    if (currentVersion.etag !== expectedEtag) {
       throw new BlobVersionConflictError()
     }
-    return await write()
+    return await write(currentVersion)
   } finally {
     release()
     if (locks.get(key) === tail) locks.delete(key)

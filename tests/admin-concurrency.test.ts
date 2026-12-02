@@ -5,6 +5,7 @@ import {
   BlobVersionConflictError,
   BlobVersionRequiredError,
   getBlobEtag,
+  isBlobConditionalWriteConflict,
   withBlobWriteLock,
 } from '../app/api/admin/_utils/blobConcurrency'
 
@@ -17,7 +18,7 @@ test('only one simultaneous admin save can use the same content version', async 
     withBlobWriteLock(
       'config/menu-items.json',
       initialEtag,
-      async () => getBlobEtag(saved),
+      async () => ({ etag: getBlobEtag(saved) }),
       async () => {
         await delay(10)
         saved = next
@@ -46,7 +47,7 @@ test('saves to different content documents do not conflict', async () => {
     withBlobWriteLock(
       key,
       getBlobEtag(saved.get(key)),
-      async () => getBlobEtag(saved.get(key)),
+      async () => ({ etag: getBlobEtag(saved.get(key)) }),
       async () => {
         await delay(10)
         saved.set(key, value)
@@ -66,7 +67,13 @@ test('saves to different content documents do not conflict', async () => {
 
 test('requires a content version before saving', async () => {
   await assert.rejects(
-    withBlobWriteLock('config/events.json', null, async () => getBlobEtag(null), async () => undefined),
+    withBlobWriteLock('config/events.json', null, async () => ({ etag: getBlobEtag(null) }), async () => undefined),
     BlobVersionRequiredError,
   )
+})
+
+test('identifies S3 conditional-write conflicts without exposing provider details', () => {
+  assert.equal(isBlobConditionalWriteConflict({ name: 'PreconditionFailed', $metadata: { httpStatusCode: 412 } }), true)
+  assert.equal(isBlobConditionalWriteConflict({ name: 'ConditionalRequestConflict', $metadata: { httpStatusCode: 409 } }), true)
+  assert.equal(isBlobConditionalWriteConflict({ name: 'AccessDenied', $metadata: { httpStatusCode: 403 } }), false)
 })

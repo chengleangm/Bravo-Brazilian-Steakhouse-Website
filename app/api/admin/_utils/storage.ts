@@ -1,7 +1,12 @@
 import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { readDocument, writeDocument } from '../../../lib/database';
 import { requireAdmin } from './authorize';
-import { getBlobEtag, withBlobWriteLock } from './blobConcurrency';
+import {
+  BlobVersionConflictError,
+  getBlobEtag,
+  isBlobConditionalWriteConflict,
+  withBlobWriteLock,
+} from './blobConcurrency';
 
 const requiredR2Envs = [
   'R2_BUCKET_NAME',
@@ -180,7 +185,7 @@ async function streamToString(body: unknown): Promise<string> {
 export async function readBlobJsonWithVersion(
   blobName: string,
   localJsonPath: string,
-): Promise<{ value: unknown; etag: string }> {
+): Promise<{ value: unknown; etag: string; storageEtag?: string; objectExists?: boolean }> {
   if (process.env.CONTENT_STORE === 'postgres' && (process.env.NODE_ENV === 'production' || process.env.ALLOW_REMOTE_STORAGE_IN_DEVELOPMENT === 'true')) {
     const value = await readDocument(blobName);
     return { value, etag: getBlobEtag(value) };
@@ -198,9 +203,9 @@ export async function readBlobJsonWithVersion(
       const raw = await streamToString(result.Body);
       if (!raw.trim()) throw new Error(`R2 object config/${blobName}.json is empty`);
       const value = JSON.parse(raw);
-      return { value, etag: getBlobEtag(value) };
+      return { value, etag: getBlobEtag(value), storageEtag: result.ETag, objectExists: true };
     } catch (error) {
-      if (isMissingObjectError(error)) return { value: null, etag: getBlobEtag(null) };
+      if (isMissingObjectError(error)) return { value: null, etag: getBlobEtag(null), objectExists: false };
       throw error;
     }
   }
@@ -246,8 +251,15 @@ export async function writeBlobJson(
   return withBlobWriteLock(
     `config/${blobName}.json`,
     expectedEtag,
-    async () => (await readBlobJsonWithVersion(blobName, localJsonPath)).etag,
     async () => {
+      const current = await readBlobJsonWithVersion(blobName, localJsonPath);
+      return {
+        etag: current.etag,
+        objectExists: current.objectExists,
+        storageEtag: current.storageEtag,
+      };
+    },
+    async (version) => {
       if (process.env.CONTENT_STORE === 'postgres' && (process.env.NODE_ENV === 'production' || process.env.ALLOW_REMOTE_STORAGE_IN_DEVELOPMENT === 'true')) {
         await writeDocument(blobName, body);
         return getBlobEtag(body);
@@ -265,15 +277,34 @@ export async function writeBlobJson(
             }));
           } catch (error) { if (!isMissingObjectError(error)) throw error; }
         }
-        await client.send(
-          new PutObjectCommand({
-            Bucket: bucket!,
-            Key: `config/${blobName}.json`,
-            Body: JSON.stringify(body),
-            ContentType: 'application/json; charset=utf-8',
-            ACL: 'private',
-          }),
-        );
+        const conditions: { IfMatch?: string; IfNoneMatch?: string } = {};
+        if (process.env.CONTENT_STORE === 'spaces') {
+          if (version.objectExists === true) {
+            if (!version.storageEtag) throw new Error('Spaces did not return an object version; refusing an unsafe content save.');
+            conditions.IfMatch = version.storageEtag;
+          } else if (version.objectExists === false) {
+            conditions.IfNoneMatch = '*';
+          } else {
+            throw new Error('Spaces object existence could not be verified; refusing an unsafe content save.');
+          }
+        }
+        try {
+          await client.send(
+            new PutObjectCommand({
+              Bucket: bucket!,
+              Key: `config/${blobName}.json`,
+              Body: JSON.stringify(body),
+              ContentType: 'application/json; charset=utf-8',
+              ACL: 'private',
+              ...conditions,
+            }),
+          );
+        } catch (error) {
+          if (process.env.CONTENT_STORE === 'spaces' && isBlobConditionalWriteConflict(error)) {
+            throw new BlobVersionConflictError();
+          }
+          throw error;
+        }
         return getBlobEtag(body);
       }
 
