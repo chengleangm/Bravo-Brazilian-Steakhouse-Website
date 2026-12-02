@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Header } from '../components/Header'
 import { Footer } from '../components/Footer'
+import { phoneNumberToHref } from '../lib/footerSettings'
+import { useBusinessInformation } from '../lib/useBusinessInformation'
 
 const fadeUp = { hidden: { opacity: 0, y: 32 }, show: { opacity: 1, y: 0 } }
 const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.1 } } }
@@ -12,12 +14,7 @@ const vp = { once: true, amount: 0.2 }
 import styles from './page.module.css'
 
 const TELEGRAM_URL = 'https://t.me/BravoReservationsTTP'
-const WHATSAPP_URL = 'https://wa.me/85510231121'
 const TELEGRAM_RATE_LIMITED = 'RATE_LIMITED'
-const GOOGLE_MAPS_URL = 'https://maps.app.goo.gl/M9Yce1YsMLbfiKqU8'
-const FACEBOOK_URL = 'https://www.facebook.com/bravosteakhousechurrascaria'
-const INSTAGRAM_URL = 'https://www.instagram.com/bravobraziliansteakhouse/'
-const TIKTOK_URL = 'https://www.tiktok.com/@bravobraziliansteakhouse'
 const RESERVATION_TIMES = [
   '11:00 AM', '11:30 AM', '12:00 PM', '12:30 PM', '1:00 PM', '1:30 PM',
   '2:00 PM', '2:30 PM', '5:00 PM', '5:30 PM', '6:00 PM', '6:30 PM',
@@ -61,7 +58,7 @@ const FAQS = [
   },
 ]
 
-function FAQ() {
+function FAQ({ neighborhood }: { neighborhood: string }) {
   const [openSet, setOpenSet] = useState<Set<number>>(new Set())
   const toggle = (i: number) => setOpenSet(prev => {
     const next = new Set(prev)
@@ -81,7 +78,7 @@ function FAQ() {
         <i className={`fa-solid fa-chevron-down text-[#fd850b] text-[0.55rem] shrink-0 transition-transform duration-300 ${openSet.has(i) ? 'rotate-180' : ''}`} />
       </button>
       <div className={`overflow-hidden transition-all duration-300 ${openSet.has(i) ? 'max-h-40' : 'max-h-0'}`}>
-        <p className="border-t border-[#D4A373]/10 px-3 py-2.5 text-[0.7rem] leading-5 text-[#C7B8A8] sm:px-5 sm:py-4 sm:text-sm sm:leading-6">{item.a}</p>
+        <p className="border-t border-[#D4A373]/10 px-3 py-2.5 text-[0.7rem] leading-5 text-[#C7B8A8] sm:px-5 sm:py-4 sm:text-sm sm:leading-6">{item.a.replace('Toul Tom Poung, Phnom Penh', neighborhood)}</p>
       </div>
     </motion.div>
   )
@@ -124,65 +121,11 @@ const RESERVATION_INPUT_CLASS =
 const RESERVATION_LABEL_CLASS =
   'mb-1 block text-[0.6rem] font-black uppercase tracking-[0.12em] text-cream/90'
 
-const CONTACT_METHODS = [
-  {
-    label: 'Call',
-    value: '023 218 211',
-    href: 'tel:+85523218211',
-    icon: 'fa-solid fa-phone',
-  },
-  {
-    label: 'Call',
-    value: '078 938 333',
-    href: 'tel:+85578938333',
-    icon: 'fa-solid fa-phone',
-  },
-  {
-    label: 'Call',
-    value: '078 853 441',
-    href: 'tel:+85578853441',
-    icon: 'fa-solid fa-phone',
-  },
-  {
-    label: 'WhatsApp',
-    value: 'Message us now',
-    href: WHATSAPP_URL,
-    icon: 'fa-brands fa-whatsapp',
-  },
-  {
-    label: 'Telegram',
-    value: 'Bravo reservations',
-    href: TELEGRAM_URL,
-    icon: 'fa-brands fa-telegram',
-  },
-  {
-    label: 'Visit',
-    value: 'Phnom Penh, Cambodia',
-    href: null,
-    icon: 'fa-solid fa-location-dot',
-  },
-]
-
 const CONTACT_INPUT_CLASS =
   'w-full min-w-0 rounded border border-dark/10 bg-white/75 px-2.5 py-1.5 text-xs leading-tight text-dark outline-none transition-all placeholder:text-dark/35 focus:border-orange focus:bg-white focus:shadow-[0_0_0_3px_rgba(253,133,11,0.14)]'
 
 const CONTACT_LABEL_CLASS =
   'mb-1 block text-[0.6rem] font-black uppercase tracking-[0.12em] text-dark'
-
-const HOURS = [
-  {
-    day: 'Monday - Friday',
-    time: '11:00 AM – 2:30 PM · 5:30 PM – 10:30 PM',
-    note: 'Lunch and dinner service',
-    icon: 'fa-calendar-day',
-  },
-  {
-    day: 'Saturday - Sunday',
-    time: '11:30 AM – 3:00 PM · 5:30 PM – 10:30 PM',
-    note: 'Weekend lunch and dinner',
-    icon: 'fa-sun',
-  },
-]
 
 function getTodayInPhnomPenh() {
   const dateParts = new Intl.DateTimeFormat('en-CA', {
@@ -229,6 +172,7 @@ function escapeTelegramHtml(value: string) {
 
 export default function ContactPage() {
   const [heroImage, setHeroImage] = useState(DEFAULT_HERO)
+  const { information, loadFailed: businessInformationLoadFailed } = useBusinessInformation()
 
   useEffect(() => {
     fetch('/api/admin/page-images', { cache: 'no-store' })
@@ -383,7 +327,7 @@ export default function ContactPage() {
       '',
       'Thank you!',
     ].join('\n')
-    const whatsappUrl = `${WHATSAPP_URL}?text=${encodeURIComponent(whatsappMessage)}`
+    const whatsappUrl = `${information.reservationWhatsappHref}?text=${encodeURIComponent(whatsappMessage)}`
     setReservationWhatsAppUrl(whatsappUrl)
     setReservationError('')
     setReservationStatus('idle')
@@ -452,11 +396,93 @@ export default function ContactPage() {
       setSubmitting(false)
     }
   }
+
+  const contactCards = [
+    ...information.phoneNumbers.map((phoneNumber) => ({
+      icon: 'fa-solid fa-phone',
+      label: 'Phone',
+      value: phoneNumber,
+      href: phoneNumberToHref(phoneNumber),
+    })),
+    {
+      icon: 'fa-solid fa-map-pin',
+      label: 'Location',
+      value: information.addressLabel,
+      href: information.googleMapsUrl,
+    },
+    ...information.socialLinks.map((link) => ({
+      icon: link.icon,
+      label: link.label,
+      value: link.value,
+      href: link.href,
+    })),
+    ...(information.emailAddress
+      ? [{
+          icon: 'fa-solid fa-envelope',
+          label: 'Email',
+          value: information.emailAddress,
+          href: `mailto:${information.emailAddress}`,
+        }]
+      : []),
+    {
+      icon: 'fa-brands fa-whatsapp',
+      label: 'WhatsApp',
+      value: 'Message Us',
+      href: information.whatsappHref,
+    },
+    {
+      icon: 'fa-brands fa-telegram',
+      label: 'Telegram',
+      value: 'Reservations',
+      href: TELEGRAM_URL,
+    },
+  ]
+
+  const contactMethods = [
+    ...information.phoneNumbers.map((phoneNumber) => ({
+      label: 'Call',
+      value: phoneNumber,
+      href: phoneNumberToHref(phoneNumber),
+      icon: 'fa-solid fa-phone',
+    })),
+    {
+      label: 'WhatsApp',
+      value: 'Message us now',
+      href: information.whatsappHref,
+      icon: 'fa-brands fa-whatsapp',
+    },
+    {
+      label: 'Telegram',
+      value: 'Bravo reservations',
+      href: TELEGRAM_URL,
+      icon: 'fa-brands fa-telegram',
+    },
+    {
+      label: 'Visit',
+      value: information.addressLabel,
+      href: information.googleMapsUrl,
+      icon: 'fa-solid fa-location-dot',
+    },
+    ...(information.emailAddress
+      ? [{
+          label: 'Email',
+          value: information.emailAddress,
+          href: `mailto:${information.emailAddress}`,
+          icon: 'fa-solid fa-envelope',
+        }]
+      : []),
+  ]
+
   return (
     <div className="min-h-screen bg-[#120807]">
       <Header />
 
       <main>
+        {businessInformationLoadFailed && (
+          <p role="alert" className="relative z-10 bg-red-950 px-4 py-2 text-center text-sm text-red-100">
+            Business contact information is temporarily unavailable.
+          </p>
+        )}
         {/* Hero Section */}
         <section
           className="relative min-h-96 flex items-center justify-center bg-cover bg-center pt-32 pb-16 px-5 text-center text-white"
@@ -472,17 +498,9 @@ export default function ContactPage() {
         <section className="bg-cream px-5 py-12 text-dark sm:py-20 lg:py-28">
           <div className="max-w-6xl mx-auto">
             <motion.div variants={stagger} initial="hidden" whileInView="show" viewport={vp} className={styles.contactCardsGrid}>
-              {[
-                { icon: 'fa-solid fa-phone', label: 'Phone', value: '+855 78 938 333', href: 'tel:+85578938333' },
-                { icon: 'fa-solid fa-map-pin', label: 'Location', value: 'Phnom Penh, Cambodia', href: GOOGLE_MAPS_URL },
-                { icon: 'fa-brands fa-facebook', label: 'Facebook', value: 'Bravo Steakhouse', href: FACEBOOK_URL },
-                { icon: 'fa-brands fa-instagram', label: 'Instagram', value: '@bravobraziliansteakhouse', href: INSTAGRAM_URL },
-                { icon: 'fa-brands fa-tiktok', label: 'TikTok', value: '@bravobraziliansteakhouse', href: TIKTOK_URL },
-                { icon: 'fa-brands fa-whatsapp', label: 'WhatsApp', value: 'Message Us', href: WHATSAPP_URL },
-                { icon: 'fa-brands fa-telegram', label: 'Telegram', value: 'Reservations', href: TELEGRAM_URL },
-              ].map((item) => (
+              {contactCards.map((item, index) => (
                 <motion.a
-                  key={item.label}
+                  key={`${item.label}-${index}`}
                   variants={fadeUp}
                   transition={{ duration: 0.5 }}
                   href={item.href}
@@ -512,7 +530,7 @@ export default function ContactPage() {
               <p className="mb-1 text-[0.65rem] font-black uppercase tracking-[0.2em] text-orange sm:mb-3 sm:text-sm sm:tracking-[0.25em]">Book Bravo</p>
               <h2 className="font-black text-2xl uppercase leading-none sm:text-5xl md:text-6xl">Make a Reservation</h2>
               <p className="mt-2 max-w-md text-xs leading-5 text-cream/75 sm:mt-6 sm:text-lg sm:leading-8">
-                Save your table for churrasco, buffet sides, cold drinks, and a full Brazilian steakhouse night in Phnom Penh.
+                Save your table for churrasco, buffet sides, cold drinks, and a full Brazilian steakhouse night in {information.addressLabel}.
               </p>
 
               <div className="mt-3 grid gap-1.5">
@@ -531,13 +549,13 @@ export default function ContactPage() {
 
               <div className="mt-3 flex flex-col gap-2 sm:mt-8 sm:flex-row sm:gap-3 lg:flex-col xl:flex-row">
                 <a
-                  href={WHATSAPP_URL}
+                  href={information.whatsappHref}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center justify-center rounded border border-white/20 px-3 py-2 text-[0.68rem] font-black uppercase tracking-wider transition-all hover:border-orange hover:text-orange sm:px-5 sm:py-3 sm:text-sm"
                 >
                   <i className="fa-brands fa-whatsapp mr-2"></i>
-                  WhatsApp
+                  {information.whatsappLabel}
                 </a>
                 <a
                   href={TELEGRAM_URL}
@@ -730,7 +748,7 @@ export default function ContactPage() {
               </p>
 
               <div className="mt-3 grid grid-cols-2 gap-1.5 sm:mt-6 sm:gap-2">
-                {CONTACT_METHODS.map((method, i) => {
+                {contactMethods.map((method, i) => {
                   const content = (
                     <>
                       <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-dark text-orange sm:h-7 sm:w-7">
@@ -875,7 +893,7 @@ export default function ContactPage() {
               <p className="mb-1 text-[0.62rem] font-black uppercase tracking-[0.24em] text-[#fd850b]">FAQ</p>
               <h2 className="font-serif text-2xl uppercase leading-tight sm:text-3xl">Common Questions</h2>
             </motion.div>
-            <FAQ />
+            <FAQ neighborhood={information.neighborhood} />
           </div>
         </section>
 
@@ -899,8 +917,8 @@ export default function ContactPage() {
             </div>
 
             <div className="grid gap-2">
-              {HOURS.map((item) => {
-                const [lunch, dinner] = item.time.split('·').map(s => s.trim())
+              {information.openingHours.map((item) => {
+                const timeBlocks = item.time.split(/[·\n]/).map((value) => value.trim()).filter(Boolean)
                 return (
                   <div
                     key={item.day}
@@ -916,12 +934,11 @@ export default function ContactPage() {
                       </div>
                     </div>
                     <div className="flex flex-col items-end gap-1">
-                      <span className="inline-flex items-center gap-1 rounded bg-orange/10 px-2 py-0.5 text-[0.6rem] font-black uppercase tracking-wide text-orange sm:text-xs">
-                        <i className="fa-solid fa-sun text-[0.5rem]" /> {lunch}
-                      </span>
-                      <span className="inline-flex items-center gap-1 rounded bg-dark/8 px-2 py-0.5 text-[0.6rem] font-black uppercase tracking-wide text-dark/70 sm:text-xs">
-                        <i className="fa-solid fa-moon text-[0.5rem]" /> {dinner}
-                      </span>
+                      {timeBlocks.map((time, timeIndex) => (
+                        <span key={timeIndex} className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[0.6rem] font-black uppercase tracking-wide sm:text-xs ${timeIndex === 0 ? 'bg-orange/10 text-orange' : 'bg-dark/8 text-dark/70'}`}>
+                          <i className={`fa-solid ${timeIndex === 0 ? 'fa-sun' : 'fa-moon'} text-[0.5rem]`} /> {time}
+                        </span>
+                      ))}
                     </div>
                   </div>
                 )

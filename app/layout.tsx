@@ -3,6 +3,7 @@ import { Anton, Kantumruy_Pro, Montserrat } from 'next/font/google'
 import './styles/globals.css'
 import { PageTransition } from './components/PageTransition'
 import { WhatsAppFloat } from './components/WhatsAppFloat'
+import { BusinessInformationProvider } from './lib/useBusinessInformation'
 import { siteOrigin, siteIndexable } from './lib/siteConfig'
 
 const montserrat = Montserrat({
@@ -61,10 +62,12 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <PageTransition>
-          {children}
-        </PageTransition>
-        <WhatsAppFloat />
+        <BusinessInformationProvider>
+          <PageTransition>
+            {children}
+          </PageTransition>
+          <WhatsAppFloat />
+        </BusinessInformationProvider>
       </body>
     </html>
   )

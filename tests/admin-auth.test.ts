@@ -26,6 +26,12 @@ test('admin auth accepts 14-character passwords and retains session protections'
     const session = setCookie.match(/admin_session=([^;]+)/)?.[1]
     assert.ok(session)
     assert.equal(await validAdminSession(session), true)
+    assert.equal(await validAdminSession(session), true, 'unchanged credentials retain a valid session')
+
+    process.env.ADMIN_SESSION_SECRET = 'different-session-secret-with-at-least-32-chars'
+    assert.equal(await validAdminSession(session), false, 'changing the session secret invalidates existing sessions')
+    process.env.ADMIN_SESSION_SECRET = 'test-session-secret-with-at-least-32-chars'
+    assert.equal(await validAdminSession(session), true)
 
     const rejected = await POST(request('incorrect-password'))
     assert.equal(rejected.status, 401)

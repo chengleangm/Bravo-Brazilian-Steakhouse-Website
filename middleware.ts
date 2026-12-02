@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { validAdminSession } from './app/lib/adminSession'
 
-const PUBLIC_READ_APIS = /^\/api\/admin\/(menu-items|page-images|site-images|gallery|events|home-sections|hero-content|promo-video|short-videos|catering-content|contact-information|footer-settings)$/
+const PUBLIC_READ_APIS = /^\/api\/admin\/(menu-items|page-images|site-images|gallery|events|home-sections|hero-content|promo-video|short-videos|catering-content|contact-information|footer-settings|about-content)$/
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl

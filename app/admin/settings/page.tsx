@@ -61,7 +61,6 @@ export default function AdminSettingsPage() {
   const [settings, setSettings] = useState<FooterSettings | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [uploadingLogo, setUploadingLogo] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
 
@@ -93,46 +92,9 @@ export default function AdminSettingsPage() {
     setMessage('')
   }
 
-  async function uploadLogo(file: File | undefined) {
-    if (!file || !settings) return
-    if (!file.type.startsWith('image/')) {
-      setError('Choose an image file for the footer logo.')
-      return
-    }
-    if (file.size > 8 * 1024 * 1024) {
-      setError('The logo image must be 8 MB or smaller.')
-      return
-    }
-
-    setUploadingLogo(true)
-    setError('')
-    setMessage('')
-    try {
-      const formData = new FormData()
-      formData.append('file', file)
-      formData.append('folder', 'footer')
-      const response = await fetch('/api/admin/upload', {
-        method: 'POST',
-        body: formData,
-      })
-      const result: { url?: unknown; error?: string } = await response.json()
-      if (!response.ok || typeof result.url !== 'string') {
-        throw new Error(result.error ?? 'Footer logo upload failed.')
-      }
-      update('logoUrl', result.url)
-      setMessage('Logo uploaded. Click Save Changes to publish it in the footer.')
-    } catch (uploadError) {
-      setError(
-        uploadError instanceof Error ? uploadError.message : 'Footer logo upload failed.',
-      )
-    } finally {
-      setUploadingLogo(false)
-    }
-  }
-
   async function saveSettings(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!settings || loading || saving || uploadingLogo) return
+    if (!settings || loading || saving) return
 
     setSaving(true)
     setError('')
@@ -161,29 +123,6 @@ export default function AdminSettingsPage() {
     } finally {
       setSaving(false)
     }
-  }
-
-  function updatePhone(index: number, value: string) {
-    if (!settings) return
-    const phoneNumbers = [...settings.phoneNumbers]
-    phoneNumbers[index] = value
-    update('phoneNumbers', phoneNumbers)
-  }
-
-  function updateHour(index: number, key: 'day' | 'time', value: string) {
-    if (!settings) return
-    const openingHours = settings.openingHours.map((hour, hourIndex) =>
-      hourIndex === index ? { ...hour, [key]: value } : hour,
-    )
-    update('openingHours', openingHours)
-  }
-
-  function updateSocial(index: number, key: 'label' | 'href', value: string) {
-    if (!settings) return
-    const socialLinks = settings.socialLinks.map((social, socialIndex) =>
-      socialIndex === index ? { ...social, [key]: value } : social,
-    )
-    update('socialLinks', socialLinks)
   }
 
   function updateNavigation(index: number, key: 'label' | 'href', value: string) {
@@ -237,120 +176,25 @@ export default function AdminSettingsPage() {
 
         <form onSubmit={saveSettings} className="space-y-4">
           <fieldset
-            disabled={!settings || loading || saving || uploadingLogo}
+            disabled={!settings || loading || saving}
             className="contents"
           >
-          <Group title="Restaurant Information">
-            <Field
-              label="Restaurant name"
-              value={settings?.restaurantName ?? ''}
-              onChange={(value) => update('restaurantName', value)}
-            />
-            <label className="block space-y-1.5">
-              <span className="block text-xs font-black uppercase tracking-wider text-[#C7B8A8]/80">
-                Footer description
-              </span>
-              <textarea
-                value={settings?.description ?? ''}
-                onChange={(event) => update('description', event.target.value)}
-                rows={3}
-                className={input}
-              />
-            </label>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                label="Logo image URL"
-                value={settings?.logoUrl ?? ''}
-                onChange={(value) => update('logoUrl', value)}
-              />
-              <label className="block space-y-1.5">
-                <span className="block text-xs font-black uppercase tracking-wider text-[#C7B8A8]/80">
-                  Upload replacement logo
-                </span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  disabled={!settings || uploadingLogo}
-                  onChange={(event) => {
-                    void uploadLogo(event.target.files?.[0])
-                    event.currentTarget.value = ''
-                  }}
-                  className={`${input} file:mr-3 file:rounded file:border-0 file:bg-[#fd850b] file:px-3 file:py-1 file:text-xs file:font-bold file:text-black`}
-                />
-              </label>
-            </div>
-            {uploadingLogo && (
-              <p role="status" className="text-xs text-[#C7B8A8]">
-                Uploading logo…
-              </p>
-            )}
+          <Group title="Shared restaurant details">
+            <p className="text-sm leading-6 text-[#C7B8A8]">
+              Restaurant identity, contact details, opening hours, social links, WhatsApp, and
+              public logos are managed in Business Info so they stay consistent across pages.
+            </p>
+            <a href="/admin/contact-information" className="text-sm font-bold text-[#fd850b] hover:underline">
+              Open Business Info
+            </a>
           </Group>
 
-          <Group title="Contact Information">
-            <div className="space-y-3">
-              <p className="text-xs font-black uppercase tracking-wider text-[#C7B8A8]/80">
-                Footer phone numbers
-              </p>
-              {settings?.phoneNumbers.map((phoneNumber, index) => (
-                <div key={index} className="flex gap-2">
-                  <input
-                    type="tel"
-                    value={phoneNumber}
-                    onChange={(event) => updatePhone(index, event.target.value)}
-                    className={input}
-                    aria-label={`Footer phone number ${index + 1}`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      update(
-                        'phoneNumbers',
-                        settings.phoneNumbers.filter((_, phoneIndex) => phoneIndex !== index),
-                      )
-                    }
-                    className="shrink-0 rounded-lg border border-red-500/30 px-3 text-xs text-red-200"
-                  >
-                    Remove
-                  </button>
-                </div>
-              ))}
-              <button
-                type="button"
-                onClick={() => update('phoneNumbers', [...(settings?.phoneNumbers ?? []), ''])}
-                className="text-xs font-bold text-[#fd850b] hover:underline"
-              >
-                Add phone number
-              </button>
-            </div>
+          <Group title="Telegram contact">
+            <p className="text-xs leading-5 text-[#C7B8A8]">
+              These existing footer link fields are preserved separately from the shared business
+              information editor.
+            </p>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field
-                label="Email address (optional)"
-                type="email"
-                value={settings?.emailAddress ?? ''}
-                onChange={(value) => update('emailAddress', value)}
-              />
-              <Field
-                label="Address"
-                value={settings?.addressLabel ?? ''}
-                onChange={(value) => update('addressLabel', value)}
-              />
-              <Field
-                label="Address link"
-                value={settings?.addressHref ?? ''}
-                placeholder="/contact or https://…"
-                onChange={(value) => update('addressHref', value)}
-              />
-              <Field
-                label="WhatsApp footer link label"
-                value={settings?.whatsappLabel ?? ''}
-                onChange={(value) => update('whatsappLabel', value)}
-              />
-              <Field
-                label="WhatsApp footer destination"
-                value={settings?.whatsappHref ?? ''}
-                placeholder="https://wa.me/…"
-                onChange={(value) => update('whatsappHref', value)}
-              />
               <Field
                 label="Telegram link label"
                 value={settings?.telegramLabel ?? ''}
@@ -363,72 +207,6 @@ export default function AdminSettingsPage() {
                 onChange={(value) => update('telegramHref', value)}
               />
             </div>
-          </Group>
-
-          <Group title="Opening Hours">
-            {settings?.openingHours.map((hour, index) => (
-              <div key={index} className="grid gap-3 sm:grid-cols-[1fr_2fr_auto]">
-                <Field
-                  label="Days"
-                  value={hour.day}
-                  onChange={(value) => updateHour(index, 'day', value)}
-                />
-                <label className="block space-y-1.5">
-                  <span className="block text-xs font-black uppercase tracking-wider text-[#C7B8A8]/80">
-                    Hours
-                  </span>
-                  <textarea
-                    rows={2}
-                    value={hour.time}
-                    onChange={(event) => updateHour(index, 'time', event.target.value)}
-                    className={input}
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={() =>
-                    update(
-                      'openingHours',
-                      settings.openingHours.filter((_, hourIndex) => hourIndex !== index),
-                    )
-                  }
-                  className="self-end rounded-lg border border-red-500/30 px-3 py-2 text-xs text-red-200"
-                >
-                  Remove
-                </button>
-              </div>
-            ))}
-            <button
-              type="button"
-              onClick={() =>
-                update('openingHours', [...(settings?.openingHours ?? []), { day: '', time: '' }])
-              }
-              className="text-xs font-bold text-[#fd850b] hover:underline"
-            >
-              Add opening hours
-            </button>
-          </Group>
-
-          <Group title="Social Media">
-            {settings?.socialLinks.map((social, index) => (
-              <div key={index} className="grid gap-3 sm:grid-cols-2">
-                <Field
-                  label={`${social.label} label`}
-                  value={social.label}
-                  onChange={(value) => updateSocial(index, 'label', value)}
-                />
-                <Field
-                  label={`${social.label} URL`}
-                  value={social.href}
-                  placeholder="https://…"
-                  onChange={(value) => updateSocial(index, 'href', value)}
-                />
-              </div>
-            ))}
-            <p className="text-xs text-[#C7B8A8]">
-              Existing social icons are preserved. The WhatsApp and Telegram contact links are
-              managed separately above; reservation WhatsApp links do not use these settings.
-            </p>
           </Group>
 
           <Group title="Footer Navigation">
@@ -546,7 +324,7 @@ export default function AdminSettingsPage() {
 
           <button
             type="submit"
-            disabled={!settings || loading || saving || uploadingLogo}
+            disabled={!settings || loading || saving}
             className={btnPrimary}
           >
             {saving ? 'Saving…' : 'Save Changes'}
