@@ -1,0 +1,21 @@
+# HISTORICAL PAID-JOB TEMPLATE. Not selected for the current $10 Spaces-only plan.
+# Use the reviewed spaces-backup-workflow.yaml template instead.
+# Merge this jobs entry into the app spec only AFTER separate cost approval.
+# Separate backup credentials must only be available to this job.
+jobs:
+  - name: nightly-backup
+    kind: SCHEDULED
+    schedule:
+      cron: "0 3 * * *"
+      time_zone: Asia/Phnom_Penh
+    github:
+      repo: REPLACE_OWNER/REPLACE_REPOSITORY
+      branch: main
+      deploy_on_push: false
+    dockerfile_path: deploy/Dockerfile.backup
+    source_dir: /
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-1gb-fixed
+# Runtime envs: DATABASE_URL, DATABASE_CA_CERT, SPACES_BUCKET, SPACES_ENDPOINT,
+# SPACES_REGION, SPACES_ACCESS_KEY_ID, SPACES_SECRET_ACCESS_KEY, BACKUP_BUCKET,
+# BACKUP_ENDPOINT, BACKUP_REGION, BACKUP_ACCESS_KEY_ID, BACKUP_SECRET_ACCESS_KEY.

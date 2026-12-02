@@ -2,41 +2,8 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-
-const links = [
-  { href: '/', label: 'Home' },
-  { href: '/menu', label: 'Menu' },
-  { href: '/contact', label: 'Location' },
-  { href: '/promotions', label: 'Promotions' },
-  { href: '/catering', label: 'Catering Services' },
-  { href: '/about', label: 'Our Story' },
-  { href: '/gallery', label: 'Gallery' },
-]
-
-const TELEGRAM_URL = 'https://t.me/BravoReservationsTTP'
-const FACEBOOK_URL = 'https://www.facebook.com/bravosteakhousechurrascaria'
-const INSTAGRAM_URL = 'https://www.instagram.com/bravobraziliansteakhouse/'
-const TIKTOK_URL = 'https://www.tiktok.com/@bravobraziliansteakhouse'
-
-const contactLinks = [
-  { href: 'tel:+85523218211',  icon: 'fa-solid fa-phone',        label: '023 218 211' },
-  { href: 'tel:+85578938333',  icon: 'fa-solid fa-phone',        label: '078 938 333' },
-  { href: 'tel:+85578853441',  icon: 'fa-solid fa-phone',        label: '078 853 441' },
-  { href: '/contact',          icon: 'fa-solid fa-map-pin',      label: 'Phnom Penh, Cambodia' },
-  { href: 'https://wa.me/85510231121', icon: 'fa-brands fa-whatsapp', label: 'WhatsApp' },
-  { href: TELEGRAM_URL,        icon: 'fa-brands fa-telegram',    label: 'Telegram' },
-]
-
-const socialLinks = [
-  { href: FACEBOOK_URL,  icon: 'fa-brands fa-facebook-f', label: 'Facebook' },
-  { href: INSTAGRAM_URL, icon: 'fa-brands fa-instagram',  label: 'Instagram' },
-  { href: TIKTOK_URL,    icon: 'fa-brands fa-tiktok',     label: 'TikTok' },
-]
-
-const hours = [
-  { day: 'Mon - Fri', time: '11:00 AM – 2:30 PM\n5:30 PM – 10:30 PM' },
-  { day: 'Sat - Sun', time: '11:30 AM – 3:00 PM\n5:30 PM – 10:30 PM' },
-]
+import { phoneNumberToHref } from '../lib/footerSettings'
+import { useFooterSettings } from '../lib/useFooterSettings'
 
 function ContactItem({ href, icon, label }: { href: string; icon: string; label: string }) {
   const isExternal = href.startsWith('http')
@@ -56,6 +23,53 @@ function ContactItem({ href, icon, label }: { href: string; icon: string; label:
 }
 
 export function Footer() {
+  const { settings, loadFailed } = useFooterSettings()
+  const callPhone = settings.phoneNumbers[1] ?? settings.phoneNumbers[0]
+
+  if (loadFailed) {
+    return (
+      <footer className="relative overflow-hidden border-t border-[#D4A373]/22 bg-[#050302] px-3 text-[#FFF7ED] sm:px-8 lg:px-10">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(253,133,11,0.16),transparent_34%),linear-gradient(180deg,rgba(18,8,7,0.78),rgba(0,0,0,0.96))]" />
+        <p
+          role="alert"
+          className="relative mx-auto max-w-6xl py-6 text-sm text-[#C7B8A8] sm:py-12"
+        >
+          Footer information is temporarily unavailable.
+        </p>
+      </footer>
+    )
+  }
+
+  const contactItems = [
+    ...settings.phoneNumbers.map((phoneNumber) => ({
+      href: phoneNumberToHref(phoneNumber),
+      icon: 'fa-solid fa-phone',
+      label: phoneNumber,
+    })),
+    {
+      href: settings.addressHref,
+      icon: 'fa-solid fa-map-pin',
+      label: settings.addressLabel,
+    },
+    ...(settings.emailAddress
+      ? [{
+          href: `mailto:${settings.emailAddress}`,
+          icon: 'fa-solid fa-envelope',
+          label: settings.emailAddress,
+        }]
+      : []),
+    {
+      href: settings.whatsappHref,
+      icon: 'fa-brands fa-whatsapp',
+      label: settings.whatsappLabel,
+    },
+    {
+      href: settings.telegramHref,
+      icon: 'fa-brands fa-telegram',
+      label: settings.telegramLabel,
+    },
+  ]
+
   return (
     <footer className="relative overflow-hidden border-t border-[#D4A373]/22 bg-[#050302] px-3 text-[#FFF7ED] sm:px-8 lg:px-10">
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(253,133,11,0.16),transparent_34%),linear-gradient(180deg,rgba(18,8,7,0.78),rgba(0,0,0,0.96))]" />
@@ -67,31 +81,41 @@ export function Footer() {
           <Link
             href="/"
             className="inline-flex items-center transition duration-300 hover:scale-[1.03]"
-            aria-label="Bravo Brazilian Steakhouse home"
+            aria-label={`${settings.restaurantName} home`}
           >
-            <Image
-              src="/logo.png"
-              alt="Bravo Brazilian Steakhouse"
-              width={240}
-              height={166}
-              className="h-11 w-auto object-contain sm:h-24"
-            />
+            {settings.logoUrl.startsWith('/') ? (
+              <Image
+                src={settings.logoUrl}
+                alt={settings.restaurantName}
+                width={240}
+                height={166}
+                className="h-11 w-auto object-contain sm:h-24"
+              />
+            ) : (
+              <img
+                src={settings.logoUrl}
+                alt={settings.restaurantName}
+                width={240}
+                height={166}
+                className="h-11 w-auto object-contain sm:h-24"
+              />
+            )}
           </Link>
           <p className="mt-2 max-w-xs text-[0.65rem] leading-4 text-[#C7B8A8] sm:mt-5 sm:text-sm sm:leading-7">
-            BRAVO Brazilian BBQ.
+            {settings.restaurantName}.
             <br />
-            Fire-grilled dining in Phnom Penh, Cambodia.
+            {settings.description}
           </p>
         </div>
 
         {/* Contact */}
         <div>
           <h3 className="font-serif text-sm uppercase leading-none text-[#FFF7ED] sm:text-2xl">
-            Contact
+            {settings.sectionTitles.contact}
           </h3>
           <div className="mt-2 grid gap-1.5 sm:mt-5 sm:gap-3">
-            {contactLinks.map((item) => (
-              <ContactItem key={item.label} {...item} />
+            {contactItems.map((item, index) => (
+              <ContactItem key={index} {...item} />
             ))}
           </div>
         </div>
@@ -99,11 +123,11 @@ export function Footer() {
         {/* Follow Us */}
         <div>
           <h3 className="font-serif text-sm uppercase leading-none text-[#FFF7ED] sm:text-2xl">
-            Follow Us
+            {settings.sectionTitles.social}
           </h3>
           <div className="mt-2 grid gap-1.5 sm:mt-5 sm:gap-3">
-            {socialLinks.map((item) => (
-              <ContactItem key={item.label} {...item} />
+            {settings.socialLinks.map((item, index) => (
+              <ContactItem key={index} {...item} />
             ))}
           </div>
         </div>
@@ -111,12 +135,12 @@ export function Footer() {
         {/* Hours */}
         <div>
           <h3 className="font-serif text-sm uppercase leading-none text-[#FFF7ED] sm:text-2xl">
-            Hours
+            {settings.sectionTitles.hours}
           </h3>
           <div className="mt-2 grid gap-1.5 text-[0.6rem] sm:mt-5 sm:gap-3 sm:text-sm">
-            {hours.map((item) => (
+            {settings.openingHours.map((item, index) => (
               <div
-                key={item.day}
+                key={index}
                 className="border-b border-[#D4A373]/12 pb-1.5 last:border-b-0 sm:pb-3"
               >
                 <p className="font-black uppercase text-[#fd850b]">{item.day}</p>
@@ -131,20 +155,32 @@ export function Footer() {
         {/* Quick Links */}
         <div>
           <h3 className="font-serif text-sm uppercase leading-none text-[#FFF7ED] sm:text-2xl">
-            Quick Links
+            {settings.sectionTitles.navigation}
           </h3>
           <nav
             className="mt-2 grid gap-y-1.5 text-[0.6rem] sm:mt-5 sm:gap-y-3 sm:text-sm"
             aria-label="Footer navigation"
           >
-            {links.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="font-bold text-[#C7B8A8] transition hover:text-[#fd850b]"
-              >
-                {link.label}
-              </Link>
+            {settings.navigationLinks.map((link, index) => (
+              link.href.startsWith('/') ? (
+                <Link
+                  key={index}
+                  href={link.href}
+                  className="font-bold text-[#C7B8A8] transition hover:text-[#fd850b]"
+                >
+                  {link.label}
+                </Link>
+              ) : (
+                <a
+                  key={index}
+                  href={link.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-bold text-[#C7B8A8] transition hover:text-[#fd850b]"
+                >
+                  {link.label}
+                </a>
+              )
             ))}
           </nav>
         </div>
@@ -152,15 +188,17 @@ export function Footer() {
 
       <div className="relative mx-auto flex max-w-6xl flex-col gap-2 border-t border-[#D4A373]/14 py-3 text-[0.58rem] leading-4 text-[#C7B8A8] sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:py-5 sm:text-xs sm:leading-5">
         <p className="max-w-[17rem] sm:max-w-none">
-          &copy; {new Date().getFullYear()} BRAVO Brazilian BBQ. All rights reserved.
+          &copy; {settings.copyrightYearOverride || new Date().getFullYear()} {settings.restaurantName}. {settings.copyrightText}
         </p>
         <div className="flex flex-wrap gap-2.5 sm:gap-4">
-          <Link href="/contact#reservation" className="transition hover:text-[#fd850b]">
-            Reserve a table
+          <Link href={settings.reserveHref} className="transition hover:text-[#fd850b]">
+            {settings.reserveLabel}
           </Link>
-          <a href="tel:+85523218211" className="transition hover:text-[#fd850b]">
-            Call now
-          </a>
+          {callPhone && (
+            <a href={phoneNumberToHref(callPhone)} className="transition hover:text-[#fd850b]">
+              {settings.callLabel}
+            </a>
+          )}
         </div>
       </div>
     </footer>

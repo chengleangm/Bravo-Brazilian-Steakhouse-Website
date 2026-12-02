@@ -1,4 +1,6 @@
 import { About } from './components/About'
+import { pageMetadata } from './lib/siteConfig'
+export const generateMetadata = () => pageMetadata('/')
 import { Dishes } from './components/Dishes'
 import { Experience } from './components/Experience'
 import { Footer } from './components/Footer'

@@ -1,0 +1,46 @@
+# Canonical Bravo migration-branch App spec. Keep runtime secrets out of this file.
+# $5 app + $5 Spaces base subscription. No database service or seed on deploy.
+name: bravo-website
+region: sgp
+services:
+  - name: web
+    github:
+      repo: chengleangm/Bravo-Brazilian-Steakhouse-Website
+      branch: migration/digitalocean-spaces
+      deploy_on_push: true
+    dockerfile_path: Dockerfile
+    source_dir: /
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-0.5gb
+    http_port: 8080
+    health_check:
+      http_path: /api/health
+      initial_delay_seconds: 30
+    envs:
+      - key: SITE_URL
+        value: https://bravobraziliansteakhouse.com
+        scope: RUN_AND_BUILD_TIME
+      - key: SITE_INDEXABLE
+        value: "false"
+        scope: RUN_AND_BUILD_TIME
+      - key: APP_ORIGIN
+        value: https://bravobraziliansteakhouse.com
+        scope: RUN_TIME
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=256
+        scope: RUN_TIME
+      - key: CONTENT_STORE
+        value: spaces
+        scope: RUN_TIME
+      - key: STORAGE_PROVIDER
+        value: spaces
+        scope: RUN_TIME
+      - key: CONTENT_READ_ONLY
+        value: "true"
+        scope: RUN_TIME
+      - key: SPACES_REGION
+        value: sgp1
+        scope: RUN_TIME
+    routes:
+      - path: /
+# Do not add live domains until the staging/redeploy/restore checks pass.

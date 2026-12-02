@@ -2,9 +2,12 @@
 
 BRAVO's customer website and content-management dashboard, built with Next.js, React, TypeScript, and Tailwind CSS.
 
+DigitalOcean migration preparation, costs, backup/restore commands, cutover and rollback:
+[Current Spaces-only runbook](docs/SPACES-RUNBOOK.md): $5 App Platform + $5 Spaces base subscription in Bravo's separate account. No live migration or domain change has been performed. Older PostgreSQL/Droplet proposals are historical and must not be provisioned.
+
 ## Run the website locally
 
-Requirements: Node.js 18 or newer and npm.
+Requirements: Node.js 22 or newer and npm.
 
 ```bash
 npm install
@@ -237,7 +240,7 @@ Before service or after publishing an update:
 | Problem | What to do |
 | --- | --- |
 | Login says the password is incorrect | Confirm `ADMIN_PASSWORD` is set in the current environment, then restart/redeploy the app. |
-| Returned to the login screen | The seven-day session may have expired. Sign in again and ensure browser cookies are enabled. |
+| Returned to the login screen | The eight-hour session may have expired. Sign in again and ensure browser cookies are enabled. |
 | Save or upload fails in production | Confirm all R2 environment variables below are configured in the hosting environment. |
 | Change is not visible | Wait for the save confirmation, open the correct public page, and refresh it once. |
 | Image does not display | Use a direct HTTPS image URL, or upload the file again and save. |
@@ -249,6 +252,7 @@ Create `.env.local` for local development. Do not commit this file.
 
 ```env
 ADMIN_PASSWORD=replace-with-a-long-unique-password
+ADMIN_SESSION_SECRET=replace-with-at-least-32-random-characters
 
 # Required for persistent production content and media uploads
 R2_BUCKET_NAME=

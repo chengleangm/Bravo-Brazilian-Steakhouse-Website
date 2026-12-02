@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { AdminLayout, Toast, input, btnPrimary, btnSecondary, btnDanger } from '../components/AdminLayout'
+import { fetchAdminJson, saveAdminJson } from '../components/adminStorage'
 
 type PageImages = {
   homeHero: string
@@ -93,10 +94,9 @@ export default function AdminPageImages() {
   const extraFileRefs = useRef<Record<string, HTMLInputElement | null>>({})
 
   useEffect(() => {
-    fetch('/api/admin/page-images', { cache: 'no-store' })
-      .then(r => r.json())
+    fetchAdminJson<Partial<PageImages>>('/api/admin/page-images')
       .then(d => {
-        const data = d as Partial<PageImages>
+        const data = d
         setImages({
           homeHero: data.homeHero ?? '',
           homeHeroSlides: Array.isArray(data.homeHeroSlides)
@@ -121,8 +121,7 @@ export default function AdminPageImages() {
       .catch(() => {})
 
     for (const page of EXTRA_PAGES) {
-      fetch(EXTRA_API[page], { cache: 'no-store' })
-        .then(r => r.json())
+      fetchAdminJson<{ heroImage?: string }>(EXTRA_API[page])
         .then(d => {
           setExtraHeroes(prev => ({
             ...prev,
@@ -134,7 +133,7 @@ export default function AdminPageImages() {
   }, [])
 
   async function saveToKV(data: PageImages): Promise<boolean> {
-    const res = await fetch('/api/admin/page-images', {
+    const res = await saveAdminJson('/api/admin/page-images', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
@@ -151,8 +150,8 @@ export default function AdminPageImages() {
     const url = EXTRA_API[page]
     const heroImage = extraHeroes[page].heroImage
     try {
-      const current = await fetch(url, { cache: 'no-store' }).then(r => r.json())
-      const res = await fetch(url, {
+      const current = await fetchAdminJson<Record<string, unknown>>(url)
+      const res = await saveAdminJson(url, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...current, heroImage }),
@@ -239,8 +238,8 @@ export default function AdminPageImages() {
       if (!res.ok) { alert('Upload failed: ' + (d.error ?? res.status)); return }
       if (d.url) {
         const url = EXTRA_API[page]
-        const current = await fetch(url, { cache: 'no-store' }).then(r => r.json())
-        const saveRes = await fetch(url, {
+        const current = await fetchAdminJson<Record<string, unknown>>(url)
+        const saveRes = await saveAdminJson(url, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ...current, heroImage: d.url }),

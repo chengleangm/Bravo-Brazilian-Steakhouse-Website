@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+Read AGENTS.md, docs/MIGRATION_MASTER_PROMPT.md, docs/MIGRATION_STATUS.md and docs/HANDOVER.md before work. Resume the migration checkpoint; current target is App Platform + Spaces, without a paid database. Update handover after significant work.
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Commands
@@ -7,15 +9,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 npm run dev      # Start dev server at http://localhost:3000
 npm run build    # Production build
-npm run lint     # ESLint via next lint
+npm run lint     # ESLint flat configuration
 npm run start    # Serve production build
 ```
 
-No test suite is configured.
+Run npm test for focused automated tests; tests/ also contains isolated migration, HTTP and browser checks. See the handover for previous results.
 
 ## Architecture
 
-Next.js 14 App Router site (TypeScript). All routes live under `app/`.
+Next.js 16.4.6 App Router site (upgraded from 14 during local migration preparation) (TypeScript). All routes live under `app/`.
 
 **Pages:** `app/page.tsx` (home), `app/menu/`, `app/about/`, `app/events/`, `app/gallery/`, `app/contact/` — each is a standalone page that imports `<Header />` and `<Footer />` directly.
 
@@ -35,12 +37,15 @@ Next.js 14 App Router site (TypeScript). All routes live under `app/`.
 
 **Animations:** Framer Motion used in Hero and some home-page components. Components with animations are marked `'use client'`.
 
-**Contact/reservation flow:** Forms on `/contact` open WhatsApp (`wa.me/85578938333`) with pre-filled message text. No backend — all submissions go to WhatsApp.
+**Contact/reservation flow:** Reservation, contact, and catering requests are sent server-side to Telegram through `/api/telegram`. After Telegram accepts a reservation, the customer can continue on WhatsApp (`wa.me/85510231121`) with the reservation details prefilled. Telegram credentials remain server-side.
+
+**Admin settings:** `/admin/settings` manages the existing Footer content through `/api/admin/footer-settings`, stored as `config/footer-settings.json` in R2. The footer loads saved values at runtime; other site sections and reservation destinations are independent.
 
 ## Key data to keep in sync
 
-Business info is hardcoded in multiple files — update all of them when it changes:
+Footer content is managed through Admin Settings → Footer Management. The public Header, Contact page, and Catering page retain their independent phone references.
 
-- **Phone numbers:** `app/components/Footer.tsx` (`contactLinks` array) and `app/contact/page.tsx` (`CONTACT_METHODS` array)
-- **Opening hours:** `app/components/Footer.tsx` (`hours` array) and `app/contact/page.tsx` (`HOURS` array)
-- **WhatsApp/Telegram URLs:** constants at the top of `app/contact/page.tsx` and `app/components/Footer.tsx`
+- **Footer settings:** `app/lib/footerSettings.ts` defines the safe defaults matching the existing footer and validates stored values. The R2 object key is `config/footer-settings.json`; missing content is not written until an administrator saves.
+- **Footer phone numbers, address, and footer messaging links:** Admin Settings → Footer Management. The footer WhatsApp destination is separate from the reservation WhatsApp destination.
+- **Reservation WhatsApp destination:** `85510231121`, configured in `app/contact/page.tsx` and not controlled by Footer Management.
+- **Contact page opening hours:** remain independently defined in `app/contact/page.tsx`.

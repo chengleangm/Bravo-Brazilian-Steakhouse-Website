@@ -1,0 +1,43 @@
+# Template: copy to .github/workflows/bravo-backup.yml after reviewing GitHub
+# included minutes/budget, setting secrets, and enabling BRAVO_BACKUPS_ENABLED.
+# No paid DigitalOcean job is needed. Do not assume GitHub usage is unlimited/free.
+# Scheduled runs require this workflow to be on the repository's default branch.
+name: Bravo private Spaces backup
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 20 * * *' # 03:00 Asia/Phnom_Penh (UTC+7)
+permissions:
+  contents: read
+concurrency:
+  group: bravo-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    if: vars.BRAVO_BACKUPS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: migration/digitalocean-spaces
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Snapshot and verify private remote backup
+        run: node --import tsx scripts/migrate.ts backup-scheduled
+        env:
+          CONTENT_STORE: spaces
+          SPACES_ENDPOINT: ${{ secrets.BRAVO_SPACES_ENDPOINT }}
+          SPACES_REGION: sgp1
+          SPACES_BUCKET: ${{ secrets.BRAVO_SPACES_BUCKET }}
+          SPACES_ACCESS_KEY_ID: ${{ secrets.BRAVO_BACKUP_SOURCE_ACCESS_KEY_ID }}
+          SPACES_SECRET_ACCESS_KEY: ${{ secrets.BRAVO_BACKUP_SOURCE_SECRET_ACCESS_KEY }}
+          BACKUP_ENDPOINT: ${{ secrets.BRAVO_SPACES_ENDPOINT }}
+          BACKUP_REGION: sgp1
+          BACKUP_BUCKET: ${{ secrets.BRAVO_BACKUP_BUCKET }}
+          BACKUP_ACCESS_KEY_ID: ${{ secrets.BRAVO_BACKUP_ACCESS_KEY_ID }}
+          BACKUP_SECRET_ACCESS_KEY: ${{ secrets.BRAVO_BACKUP_SECRET_ACCESS_KEY }}
+          BACKUP_RETENTION_DAYS: '30'

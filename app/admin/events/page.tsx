@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { AdminLayout, Toast, Modal, Field, input, btnPrimary, btnSecondary } from '../components/AdminLayout'
+import { fetchAdminJson, saveAdminJson } from '../components/adminStorage'
 
 type Promotion = {
   id: number
@@ -43,15 +44,15 @@ export default function AdminEventsPage() {
   const [promoModal, setPromoModal] = useState<{ open: boolean; idx: number | null; val: Promotion }>({ open: false, idx: null, val: BLANK_PROMO })
 
   useEffect(() => {
-    fetch('/api/admin/events', { cache: 'no-store' }).then(r => r.json()).then(d => {
-      setData({ promotions: [], ...d })
-    })
+    fetchAdminJson<EventsData>('/api/admin/events').then(d => {
+      setData(d)
+    }).catch(() => {})
   }, [])
 
   async function save(updated: EventsData) {
     setSaving(true)
     try {
-      const res = await fetch('/api/admin/events', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updated) })
+      const res = await saveAdminJson('/api/admin/events', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(updated) })
       if (!res.ok) { const j = await res.json().catch(() => ({})); alert('Save failed: ' + (j.error ?? res.status)); return }
       setData(updated)
       setToast('Saved!')

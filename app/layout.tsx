@@ -3,6 +3,7 @@ import { Anton, Kantumruy_Pro, Montserrat } from 'next/font/google'
 import './styles/globals.css'
 import { PageTransition } from './components/PageTransition'
 import { WhatsAppFloat } from './components/WhatsAppFloat'
+import { siteOrigin, siteIndexable } from './lib/siteConfig'
 
 const montserrat = Montserrat({
   subsets: ['latin'],
@@ -28,7 +29,8 @@ export const metadata: Metadata = {
   title: 'BRAVO Brazilian BBQ | Premium Brazilian Steakhouse',
   description:
     'BRAVO Brazilian BBQ serves premium fire-grilled Brazilian steakhouse flavours with warm hospitality in Phnom Penh.',
-  metadataBase: new URL('https://bravorestaurant.com'),
+  metadataBase: siteOrigin() ? new URL(siteOrigin()!) : undefined,
+  robots: { index: siteIndexable(), follow: siteIndexable() },
   icons: {
     icon: '/logo.png',
   },

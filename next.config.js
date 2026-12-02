@@ -1,5 +1,15 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  output: 'standalone',
+  async redirects() {
+    return [{ source: '/events', destination: '/promotions', permanent: true }]
+  },
+  async rewrites() {
+    return { beforeFiles: [{ source: '/robots.txt', destination: '/api/site-robots' }, { source: '/sitemap.xml', destination: '/api/site-map' }], afterFiles: [], fallback: [] }
+  },
+  outputFileTracingExcludes: {
+    '/*': ['./backups/**/*', './.migration-tests/**/*', './.env*', './cookies*.txt', './tests/**/*'],
+  },
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'images.unsplash.com' },
