@@ -77,7 +77,19 @@ const NAV_GROUPS = [
         href: '/admin/settings',
         icon: 'fa-rectangle-list',
         label: 'Footer Management',
-        desc: 'Edit footer content',
+        desc: 'Edit footer labels and navigation',
+      },
+      {
+        href: '/admin/contact-information',
+        icon: 'fa-address-card',
+        label: 'Business Info',
+        desc: 'Shared contact, location, and branding',
+      },
+      {
+        href: '/admin/about-content',
+        icon: 'fa-book-open',
+        label: 'About Us',
+        desc: 'Edit the About page story and values',
       },
     ],
   },
@@ -95,6 +107,8 @@ const LIVE_PAGE_BY_ADMIN_PATH: Record<string, string> = {
   '/admin/catering': '/catering',
   '/admin/gallery': '/gallery',
   '/admin/settings': '/',
+  '/admin/contact-information': '/contact',
+  '/admin/about-content': '/about',
 };
 
 const SECTION_HELP: Record<string, { title: string; copy: string; items: string[] }> = {
@@ -145,8 +159,18 @@ const SECTION_HELP: Record<string, { title: string; copy: string; items: string[
   },
   '/admin/settings': {
     title: 'Footer Management',
-    copy: 'Manage the content shown in the existing website footer.',
-    items: ['Restaurant and contact information', 'Opening hours and social links', 'Footer navigation and text'],
+    copy: 'Manage footer presentation and navigation. Shared restaurant details are edited in Business Info.',
+    items: ['Footer section titles', 'Telegram contact link', 'Footer navigation and copyright'],
+  },
+  '/admin/contact-information': {
+    title: 'Business information',
+    copy: 'These shared details are used by the public header, footer, Contact, Location, and reservation links.',
+    items: ['Phone, email, address and opening hours', 'WhatsApp, social links and Google Maps', 'Header and footer logos'],
+  },
+  '/admin/about-content': {
+    title: 'About Us content',
+    copy: 'Edit the public About page copy. Photos and team member details remain in their existing editors.',
+    items: ['Story and churrascaria information', 'Mission, values and reasons to visit', 'Team introduction and calls to action'],
   },
 };
 

@@ -4,14 +4,14 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { phoneNumberToHref } from '../lib/footerSettings'
+import { useBusinessInformation } from '../lib/useBusinessInformation'
 
-const socialLinks = [
-  { href: 'https://www.facebook.com/bravosteakhousechurrascaria', icon: 'fa-brands fa-facebook-f', label: 'Facebook' },
-  { href: 'https://www.instagram.com/bravobraziliansteakhouse/', icon: 'fa-brands fa-instagram', label: 'Instagram' },
-  { href: 'https://www.tiktok.com/@bravobraziliansteakhouse', icon: 'fa-brands fa-tiktok', label: 'TikTok' },
-  { href: 'https://wa.me/85510231121', icon: 'fa-brands fa-whatsapp', label: 'WhatsApp' },
-  { href: 'https://t.me/BravoReservationsTTP', icon: 'fa-brands fa-telegram', label: 'Telegram' },
-]
+const telegramLink = {
+  href: 'https://t.me/BravoReservationsTTP',
+  icon: 'fa-brands fa-telegram',
+  label: 'Telegram',
+}
 
 const navItems = [
   { href: '/', label: 'Home' },
@@ -28,6 +28,19 @@ export function Header() {
   const [isScrolled, setIsScrolled] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const pathname = usePathname()
+  const { information, loadFailed } = useBusinessInformation()
+  const callPhone = information.phoneNumbers[1] ?? information.phoneNumbers[0]
+  const socialLinks = [
+    ...(loadFailed
+      ? []
+      : information.socialLinks.map(({ href, icon, label }) => ({ href, icon, label }))),
+    ...(loadFailed ? [] : [{
+      href: information.whatsappHref,
+      icon: 'fa-brands fa-whatsapp',
+      label: information.whatsappLabel,
+    }]),
+    telegramLink,
+  ]
 
   useEffect(() => {
     const handleScroll = () => {
@@ -66,21 +79,25 @@ export function Header() {
             ))}
           </div>
           <div className="flex items-center text-[10px] font-semibold tracking-[0.1em] uppercase text-white/50">
-            <a
-              href="tel:+85578938333"
-              className="border-r border-white/15 px-3 transition duration-200 hover:text-white/90"
-            >
-              Call Us
-            </a>
-            <a
-              href="https://wa.me/85510231121"
-              target="_blank"
-              rel="noreferrer"
-              className="border-r border-white/15 px-3 transition duration-200 hover:text-white/90"
-            >
-              WhatsApp
-            </a>
-            <span className="pl-3 text-white/30">Phnom Penh, Cambodia</span>
+            {!loadFailed && callPhone && (
+              <a
+                href={phoneNumberToHref(callPhone)}
+                className="border-r border-white/15 px-3 transition duration-200 hover:text-white/90"
+              >
+                Call Us
+              </a>
+            )}
+            {!loadFailed && (
+              <a
+                href={information.whatsappHref}
+                target="_blank"
+                rel="noreferrer"
+                className="border-r border-white/15 px-3 transition duration-200 hover:text-white/90"
+              >
+                {information.whatsappLabel}
+              </a>
+            )}
+            {!loadFailed && <span className="pl-3 text-white/30">{information.addressLabel}</span>}
           </div>
         </div>
       </div>
@@ -93,14 +110,15 @@ export function Header() {
             <Link
               href="/"
               className="inline-flex items-center transition duration-300 hover:opacity-80"
-              aria-label="Bravo Brazilian Steakhouse home"
+              aria-label={`${information.restaurantName} home`}
             >
               <Image
-                src="/logo.png"
-                alt="Bravo Brazilian Steakhouse"
+                src={loadFailed ? '/logo.png' : information.headerLogoUrl}
+                alt={information.restaurantName}
                 width={180}
                 height={125}
                 priority
+                unoptimized
                 className="h-10 w-auto object-contain sm:h-12"
               />
             </Link>

@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { phoneNumberToHref } from '../lib/footerSettings'
+import { useBusinessInformation } from '../lib/useBusinessInformation'
 import { useFooterSettings } from '../lib/useFooterSettings'
 
 function ContactItem({ href, icon, label }: { href: string; icon: string; label: string }) {
@@ -24,9 +25,10 @@ function ContactItem({ href, icon, label }: { href: string; icon: string; label:
 
 export function Footer() {
   const { settings, loadFailed } = useFooterSettings()
-  const callPhone = settings.phoneNumbers[1] ?? settings.phoneNumbers[0]
+  const { information, loadFailed: businessInformationLoadFailed } = useBusinessInformation()
+  const callPhone = information.phoneNumbers[1] ?? information.phoneNumbers[0]
 
-  if (loadFailed) {
+  if (loadFailed || businessInformationLoadFailed) {
     return (
       <footer className="relative overflow-hidden border-t border-[#D4A373]/22 bg-[#050302] px-3 text-[#FFF7ED] sm:px-8 lg:px-10">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(253,133,11,0.16),transparent_34%),linear-gradient(180deg,rgba(18,8,7,0.78),rgba(0,0,0,0.96))]" />
@@ -34,34 +36,34 @@ export function Footer() {
           role="alert"
           className="relative mx-auto max-w-6xl py-6 text-sm text-[#C7B8A8] sm:py-12"
         >
-          Footer information is temporarily unavailable.
+          Restaurant information is temporarily unavailable.
         </p>
       </footer>
     )
   }
 
   const contactItems = [
-    ...settings.phoneNumbers.map((phoneNumber) => ({
+    ...information.phoneNumbers.map((phoneNumber) => ({
       href: phoneNumberToHref(phoneNumber),
       icon: 'fa-solid fa-phone',
       label: phoneNumber,
     })),
     {
-      href: settings.addressHref,
+      href: information.addressHref,
       icon: 'fa-solid fa-map-pin',
-      label: settings.addressLabel,
+      label: information.addressLabel,
     },
-    ...(settings.emailAddress
+    ...(information.emailAddress
       ? [{
-          href: `mailto:${settings.emailAddress}`,
+          href: `mailto:${information.emailAddress}`,
           icon: 'fa-solid fa-envelope',
-          label: settings.emailAddress,
+          label: information.emailAddress,
         }]
       : []),
     {
-      href: settings.whatsappHref,
+      href: information.whatsappHref,
       icon: 'fa-brands fa-whatsapp',
-      label: settings.whatsappLabel,
+      label: information.whatsappLabel,
     },
     {
       href: settings.telegramHref,
@@ -81,30 +83,21 @@ export function Footer() {
           <Link
             href="/"
             className="inline-flex items-center transition duration-300 hover:scale-[1.03]"
-            aria-label={`${settings.restaurantName} home`}
+            aria-label={`${information.restaurantName} home`}
           >
-            {settings.logoUrl.startsWith('/') ? (
-              <Image
-                src={settings.logoUrl}
-                alt={settings.restaurantName}
-                width={240}
-                height={166}
-                className="h-11 w-auto object-contain sm:h-24"
-              />
-            ) : (
-              <img
-                src={settings.logoUrl}
-                alt={settings.restaurantName}
-                width={240}
-                height={166}
-                className="h-11 w-auto object-contain sm:h-24"
-              />
-            )}
+            <Image
+              src={information.footerLogoUrl}
+              alt={information.restaurantName}
+              width={240}
+              height={166}
+              unoptimized
+              className="h-11 w-auto object-contain sm:h-24"
+            />
           </Link>
           <p className="mt-2 max-w-xs text-[0.65rem] leading-4 text-[#C7B8A8] sm:mt-5 sm:text-sm sm:leading-7">
-            {settings.restaurantName}.
+            {information.restaurantName}.
             <br />
-            {settings.description}
+            {information.description}
           </p>
         </div>
 
@@ -126,7 +119,7 @@ export function Footer() {
             {settings.sectionTitles.social}
           </h3>
           <div className="mt-2 grid gap-1.5 sm:mt-5 sm:gap-3">
-            {settings.socialLinks.map((item, index) => (
+            {information.socialLinks.map((item, index) => (
               <ContactItem key={index} {...item} />
             ))}
           </div>
@@ -138,7 +131,7 @@ export function Footer() {
             {settings.sectionTitles.hours}
           </h3>
           <div className="mt-2 grid gap-1.5 text-[0.6rem] sm:mt-5 sm:gap-3 sm:text-sm">
-            {settings.openingHours.map((item, index) => (
+            {information.openingHours.map((item, index) => (
               <div
                 key={index}
                 className="border-b border-[#D4A373]/12 pb-1.5 last:border-b-0 sm:pb-3"
@@ -188,7 +181,7 @@ export function Footer() {
 
       <div className="relative mx-auto flex max-w-6xl flex-col gap-2 border-t border-[#D4A373]/14 py-3 text-[0.58rem] leading-4 text-[#C7B8A8] sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:py-5 sm:text-xs sm:leading-5">
         <p className="max-w-[17rem] sm:max-w-none">
-          &copy; {settings.copyrightYearOverride || new Date().getFullYear()} {settings.restaurantName}. {settings.copyrightText}
+          &copy; {settings.copyrightYearOverride || new Date().getFullYear()} {information.restaurantName}. {settings.copyrightText}
         </p>
         <div className="flex flex-wrap gap-2.5 sm:gap-4">
           <Link href={settings.reserveHref} className="transition hover:text-[#fd850b]">

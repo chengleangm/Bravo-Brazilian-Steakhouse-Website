@@ -6,24 +6,13 @@ import {
   parseFooterSettings,
   type FooterSettings,
 } from '../../../lib/footerSettings'
+import { readLegacyBusinessDefaults } from '../../../lib/businessInformation'
 
 export const dynamic = 'force-dynamic'
 
 const STORAGE_KEY = 'footer-settings'
 const LOCAL_FILE = 'data/footer-settings.json'
 const MAX_BODY_BYTES = 64 * 1024
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function isPhoneNumber(value: unknown): value is string {
-  if (typeof value !== 'string' || value.length > 32 || !/^\+?[0-9][0-9\s().-]*$/.test(value)) {
-    return false
-  }
-  const digits = value.replace(/\D/g, '')
-  return digits.length >= 7 && digits.length <= 15
-}
 
 async function loadFooterSettings(): Promise<{ settings: FooterSettings; etag: string }> {
   const { value: stored, etag } = await readBlobJsonWithVersion(STORAGE_KEY, LOCAL_FILE)
@@ -33,19 +22,27 @@ async function loadFooterSettings(): Promise<{ settings: FooterSettings; etag: s
     return { settings: parsed, etag }
   }
 
-  const settings = createDefaultFooterSettings()
   const legacyContact = await readBlobJson(
     'contact-information',
     'data/contact-information.json',
   )
-  if (legacyContact === null) return { settings, etag }
-
-  const phoneNumber = isRecord(legacyContact) ? legacyContact.phoneNumber : undefined
-  if (!isPhoneNumber(phoneNumber)) {
-    throw new Error('Stored contact information is invalid')
-  }
-
-  settings.phoneNumbers[1] = phoneNumber
+  const businessInformation = readLegacyBusinessDefaults(undefined, legacyContact)
+  const settings = createDefaultFooterSettings()
+  settings.restaurantName = businessInformation.restaurantName
+  settings.description = businessInformation.description
+  settings.logoUrl = businessInformation.footerLogoUrl
+  settings.phoneNumbers = [...businessInformation.phoneNumbers]
+  settings.emailAddress = businessInformation.emailAddress
+  settings.addressLabel = businessInformation.addressLabel
+  settings.addressHref = businessInformation.addressHref
+  settings.whatsappLabel = businessInformation.whatsappLabel
+  settings.whatsappHref = businessInformation.whatsappHref
+  settings.socialLinks = businessInformation.socialLinks.map(({ label, href, icon }) => ({
+    label,
+    href,
+    icon,
+  }))
+  settings.openingHours = businessInformation.openingHours.map(({ day, time }) => ({ day, time }))
   return { settings, etag }
 }
 

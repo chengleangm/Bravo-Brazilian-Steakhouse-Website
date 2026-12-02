@@ -13,6 +13,12 @@ async function main() {
   await db.exec(await fs.readFile('migrations/001_content.sql', 'utf8'))
   const pg = new PGLiteSocketServer({ db, host: '127.0.0.1', port: 55432, maxConnections: 10 })
   await pg.start()
+  const etagFor = (data: Buffer) => `"${createHash('md5').update(data).digest('hex')}"`
+  const sendPreconditionFailed = (res: import('node:http').ServerResponse) => {
+    res
+      .writeHead(412, { 'Content-Type': 'application/xml' })
+      .end('<Error><Code>PreconditionFailed</Code><Message>Object version does not match</Message></Error>')
+  }
   const s3 = createServer(async (req, res) => {
     try {
       const url = new URL(req.url!, 'http://localhost')
@@ -22,9 +28,26 @@ async function main() {
       if (req.method === 'PUT') {
         const chunks: Buffer[] = []
         for await (const chunk of req) chunks.push(chunk)
-        await fs.writeFile(file, Buffer.concat(chunks))
-        await fs.writeFile(file + '.json', JSON.stringify({ key, contentType: req.headers['content-type'] }))
-        res.writeHead(200, { ETag: '"fixture"' }).end()
+        const data = Buffer.concat(chunks)
+        let current: Buffer | null = null
+        try {
+          current = await fs.readFile(file)
+        } catch (error) {
+          if (!error || typeof error !== 'object' || !('code' in error) || error.code !== 'ENOENT') throw error
+        }
+        const currentEtag = current ? etagFor(current) : null
+        const ifMatch = req.headers['if-match']?.replace(/^"|"$/g, '')
+        if (
+          (req.headers['if-none-match'] === '*' && current) ||
+          (ifMatch && (!currentEtag || ifMatch !== currentEtag.replace(/^"|"$/g, '')))
+        ) {
+          sendPreconditionFailed(res)
+          return
+        }
+        const etag = etagFor(data)
+        await fs.writeFile(file, data)
+        await fs.writeFile(file + '.json', JSON.stringify({ key, contentType: req.headers['content-type'], etag }))
+        res.writeHead(200, { ETag: etag }).end()
       } else if (req.method === 'GET' && url.searchParams.has('list-type')) {
         const entries = []
         for (const item of await fs.readdir(root)) if (item.endsWith('.json')) {
@@ -38,11 +61,18 @@ async function main() {
       } else {
         const data = await fs.readFile(file)
         const meta = JSON.parse(await fs.readFile(file + '.json', 'utf8'))
+        const etag = meta.etag || etagFor(data)
         const range = req.headers.range?.match(/^bytes=(\d+)-(\d*)$/)
         if (range) {
           const start = Number(range[1]), end = range[2] ? Number(range[2]) : data.length - 1
-          res.writeHead(206, { 'Content-Type': meta.contentType, 'Content-Range': `bytes ${start}-${end}/${data.length}` }).end(data.subarray(start, end + 1))
-        } else res.writeHead(200, { 'Content-Type': meta.contentType, 'Content-Length': data.length }).end(data)
+          const rangeData = data.subarray(start, end + 1)
+          res.writeHead(206, {
+            'Content-Type': meta.contentType,
+            'Content-Range': `bytes ${start}-${end}/${data.length}`,
+            'Content-Length': rangeData.length,
+            ETag: etag,
+          }).end(rangeData)
+        } else res.writeHead(200, { 'Content-Type': meta.contentType, 'Content-Length': data.length, ETag: etag }).end(data)
       }
     } catch {
       res.writeHead(404, { 'Content-Type': 'application/xml' }).end('<Error><Code>NoSuchKey</Code><Message>Missing</Message></Error>')

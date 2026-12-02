@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion'
 import Image from 'next/image'
 import { useEffect, useState } from 'react'
+import { useBusinessInformation } from '../lib/useBusinessInformation'
 
 const DEFAULT_CTA = 'https://images.unsplash.com/photo-1600891964092-4316c288032e?auto=format&fit=crop&w=2000&q=90'
 
@@ -19,7 +20,6 @@ type ReservationContent = {
   primaryLabel: string
   primaryHref: string
   secondaryLabel: string
-  secondaryHref: string
   imageKicker: string
   imageTitle: string
   bestForLabel: string
@@ -36,7 +36,6 @@ const DEFAULT_CONTENT: ReservationContent = {
   primaryLabel: 'Book Now',
   primaryHref: '/contact#reservation',
   secondaryLabel: 'Message Us',
-  secondaryHref: 'https://wa.me/85510231121',
   imageKicker: 'Tonight at Bravo',
   imageTitle: 'Hot skewers, cold drinks, full tables',
   bestForLabel: 'Best for',
@@ -53,6 +52,7 @@ const DEFAULT_CONTENT: ReservationContent = {
 export function ReservationCTA() {
   const [ctaImage, setCtaImage] = useState(DEFAULT_CTA)
   const [content, setContent] = useState(DEFAULT_CONTENT)
+  const { information } = useBusinessInformation()
 
   useEffect(() => {
     fetch('/api/admin/page-images')
@@ -110,7 +110,7 @@ export function ReservationCTA() {
             <a href={content.primaryHref} className="inline-flex min-h-9 items-center justify-center gap-2 bg-[#fd850b] px-4 py-2 text-[0.64rem] font-black uppercase text-black shadow-[0_18px_42px_rgba(253,133,11,0.3)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_62px_rgba(253,133,11,0.5)] sm:min-h-12 sm:px-6 sm:py-3 sm:text-sm">
               <i className="fa-solid fa-calendar-check" aria-hidden="true" /> {content.primaryLabel}
             </a>
-            <a href={content.secondaryHref} target={content.secondaryHref.startsWith('http') ? '_blank' : undefined} rel={content.secondaryHref.startsWith('http') ? 'noreferrer' : undefined} className="inline-flex min-h-9 items-center justify-center gap-2 border border-[#FFF7ED]/50 bg-black/20 px-4 py-2 text-[0.64rem] font-black uppercase text-[#FFF7ED] backdrop-blur transition duration-300 hover:-translate-y-1 hover:border-[#fd850b] hover:bg-[#fd850b] hover:text-black sm:min-h-12 sm:px-6 sm:py-3 sm:text-sm">
+            <a href={information.reservationWhatsappHref} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center justify-center gap-2 border border-[#FFF7ED]/50 bg-black/20 px-4 py-2 text-[0.64rem] font-black uppercase text-[#FFF7ED] backdrop-blur transition duration-300 hover:-translate-y-1 hover:border-[#fd850b] hover:bg-[#fd850b] hover:text-black sm:min-h-12 sm:px-6 sm:py-3 sm:text-sm">
               <i className="fa-brands fa-whatsapp" aria-hidden="true" /> {content.secondaryLabel}
             </a>
           </div>
@@ -133,7 +133,7 @@ export function ReservationCTA() {
             </div>
             <div className="bg-[#120807]/72 p-4 ring-1 ring-[#D4A373]/18">
               <p className="text-xs font-black uppercase text-[#fd850b]">{content.locationLabel}</p>
-              <p className="mt-1 text-sm leading-6 text-[#f4d8c5]">{content.locationValue}</p>
+              <p className="mt-1 text-sm leading-6 text-[#f4d8c5]">{information.addressLabel}</p>
             </div>
           </div>
         </div>
