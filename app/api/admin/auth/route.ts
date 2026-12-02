@@ -9,7 +9,7 @@ const attempts = new Map<string, { count: number; expires: number }>()
 export async function POST(request: NextRequest) {
   try {
     const adminPassword = process.env.ADMIN_PASSWORD
-    if (!adminPassword || adminPassword.length < 16 || !process.env.ADMIN_SESSION_SECRET) {
+    if (!adminPassword || adminPassword.length < 14 || !process.env.ADMIN_SESSION_SECRET) {
       return NextResponse.json({ error: 'Admin credentials need secure configuration' }, { status: 503 })
     }
     // Global limit avoids trusting client-controlled proxy IP headers.
