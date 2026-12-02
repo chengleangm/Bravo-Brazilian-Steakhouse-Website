@@ -1,9 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useBusinessInformation } from '../lib/useBusinessInformation'
 
 export function WhatsAppFloat() {
   const [visible, setVisible] = useState(false)
+  const { information, loadFailed } = useBusinessInformation()
 
   useEffect(() => {
     const onScroll = () => setVisible(window.scrollY > 150)
@@ -11,12 +13,14 @@ export function WhatsAppFloat() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
+  if (loadFailed) return null
+
   return (
     <a
-      href="https://wa.me/85510231121"
+      href={information.whatsappHref}
       target="_blank"
       rel="noreferrer"
-      aria-label="Chat on WhatsApp"
+      aria-label={`Chat on ${information.whatsappLabel}`}
       className={`fixed bottom-6 right-5 z-50 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-[0_8px_32px_rgba(37,211,102,0.5)] transition-all duration-300 hover:scale-110 hover:shadow-[0_12px_48px_rgba(37,211,102,0.65)] sm:bottom-8 sm:right-6 sm:h-14 sm:w-14 ${
         visible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'
       }`}

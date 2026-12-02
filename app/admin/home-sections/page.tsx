@@ -428,7 +428,9 @@ export default function AdminHomeSections() {
               </div>
               <div>
                 <label className={lbl}>Secondary link</label>
-                <input className={sm} value={data.reservation.secondaryHref} onChange={e => setSection('reservation', { secondaryHref: e.target.value })} />
+                <p className="rounded-lg border border-[#D4A373]/10 bg-[#0d0905] px-3 py-2.5 text-xs text-[#C7B8A8]">
+                  Managed separately in Business Info to preserve the reservation destination independently from general contact messaging.
+                </p>
               </div>
             </div>
 
@@ -457,7 +459,9 @@ export default function AdminHomeSections() {
                 </div>
                 <div className="sm:col-span-2">
                   <label className={lbl}>Card 2 value</label>
-                  <input className={sm} value={data.reservation.locationValue} onChange={e => setSection('reservation', { locationValue: e.target.value })} />
+                  <p className="rounded-lg border border-[#D4A373]/10 bg-[#0d0905] px-3 py-2.5 text-xs text-[#C7B8A8]">
+                    Managed in Business Info so the public address stays consistent.
+                  </p>
                 </div>
               </div>
             </div>

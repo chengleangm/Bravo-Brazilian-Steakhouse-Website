@@ -4,38 +4,13 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Header } from '../components/Header'
 import { Footer } from '../components/Footer'
+import { useBusinessInformation } from '../lib/useBusinessInformation'
 
-const GOOGLE_MAPS_URL = 'https://maps.app.goo.gl/M9Yce1YsMLbfiKqU8'
 const DEFAULT_BG = 'https://images.unsplash.com/photo-1600891964092-4316c288032e?auto=format&fit=crop&w=1800&q=85'
-
-const LOCATION_DETAILS = [
-  {
-    label: 'Restaurant',
-    value: 'Bravo Steakhouse Churrascaria',
-    icon: 'fa-utensils',
-  },
-  {
-    label: 'Area',
-    value: 'Toul Tom Poung, Phnom Penh',
-    icon: 'fa-location-dot',
-  },
-  {
-    label: 'Best For',
-    value: 'Reservations, events, and group dining',
-    icon: 'fa-people-group',
-  },
-]
-
-const socialLinks = [
-  { href: 'https://www.facebook.com/bravosteakhousechurrascaria', icon: 'fa-brands fa-facebook-f', label: 'Facebook' },
-  { href: 'https://www.instagram.com/bravobraziliansteakhouse/', icon: 'fa-brands fa-instagram', label: 'Instagram' },
-  { href: 'https://www.tiktok.com/@bravobraziliansteakhouse', icon: 'fa-brands fa-tiktok', label: 'TikTok' },
-  { href: 'https://wa.me/85510231121', icon: 'fa-brands fa-whatsapp', label: 'WhatsApp' },
-  { href: 'https://t.me/BravoReservationsTTP', icon: 'fa-brands fa-telegram', label: 'Telegram' },
-]
 
 export default function LocationPage() {
   const [bgImage, setBgImage] = useState(DEFAULT_BG)
+  const { information, loadFailed } = useBusinessInformation()
 
   useEffect(() => {
     fetch('/api/admin/page-images', { cache: 'no-store' })
@@ -44,11 +19,27 @@ export default function LocationPage() {
       .catch(() => {})
   }, [])
 
+  const locationDetails = [
+    { label: 'Restaurant', value: information.restaurantName, icon: 'fa-utensils' },
+    { label: 'Area', value: information.neighborhood, icon: 'fa-location-dot' },
+    { label: 'Best For', value: 'Reservations, events, and group dining', icon: 'fa-people-group' },
+  ]
+  const socialLinks = [
+    ...information.socialLinks.map(({ href, icon, label }) => ({ href, icon, label })),
+    { href: information.whatsappHref, icon: 'fa-brands fa-whatsapp', label: information.whatsappLabel },
+    { href: 'https://t.me/BravoReservationsTTP', icon: 'fa-brands fa-telegram', label: 'Telegram' },
+  ]
+
   return (
     <div className="min-h-screen bg-[#120807]">
       <Header />
 
       <main>
+        {loadFailed && (
+          <p role="alert" className="relative z-10 bg-red-950 px-4 py-2 text-center text-sm text-red-100">
+            Business contact information is temporarily unavailable.
+          </p>
+        )}
         <section
           className="relative overflow-hidden bg-dark bg-cover bg-center px-3 py-8 pt-32 text-cream sm:px-8 sm:py-20 sm:pt-40 lg:px-10 lg:py-24 lg:pt-44"
           style={{ backgroundImage: `url('${bgImage}')` }}
@@ -61,12 +52,12 @@ export default function LocationPage() {
                 <p className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-orange sm:mb-3 sm:text-sm sm:tracking-[0.25em]">Visit Bravo</p>
                 <h1 className="font-black text-4xl uppercase leading-none sm:text-5xl md:text-6xl">Location</h1>
                 <p className="mt-4 max-w-lg text-sm leading-6 text-cream/70 sm:mt-6 sm:text-lg sm:leading-8">
-                  Find BRAVO Steakhouse Churrascaria in Phnom Penh for churrasco, buffet sides, drinks, and celebration tables.
+                  Find {information.restaurantName} in {information.addressLabel} for churrasco, buffet sides, drinks, and celebration tables.
                 </p>
               </div>
 
               <div className="grid gap-2 sm:grid-cols-3 sm:gap-3">
-                {LOCATION_DETAILS.map((item) => (
+                {locationDetails.map((item) => (
                   <div key={item.label} className="flex items-center gap-3 rounded border border-white/10 bg-white/8 p-2.5 sm:block sm:p-4">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-orange text-black sm:mb-4 sm:h-10 sm:w-10">
                       <i className={`fa-solid ${item.icon} text-xs sm:text-base`}></i>
@@ -86,10 +77,10 @@ export default function LocationPage() {
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-orange text-black sm:h-14 sm:w-14">
                     <i className="fa-solid fa-map-location-dot text-sm sm:text-xl"></i>
                   </span>
-                  <h2 className="font-black text-[1.18rem] uppercase leading-none sm:text-3xl">Bravo Steakhouse Churrascaria</h2>
+                  <h2 className="font-black text-[1.18rem] uppercase leading-none sm:text-3xl">{information.restaurantName}</h2>
                 </div>
                 <p className="mt-3 text-sm leading-5 text-cream/70 sm:mt-4 sm:text-base sm:leading-7">
-                  Phnom Penh, Cambodia. Open daily for fire-grilled Brazilian dining and group bookings.
+                  {information.addressLabel}. Open daily for fire-grilled Brazilian dining and group bookings.
                 </p>
 
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-6 sm:gap-3">
@@ -105,7 +96,7 @@ export default function LocationPage() {
 
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-7 sm:gap-3 lg:grid-cols-1">
                   <a
-                    href={GOOGLE_MAPS_URL}
+                    href={information.googleMapsUrl}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center justify-center rounded bg-orange px-4 py-2 text-[0.72rem] font-black uppercase tracking-wider text-black transition-all hover:-translate-y-1 hover:bg-yellow sm:px-5 sm:py-3 sm:text-sm"
@@ -140,7 +131,7 @@ export default function LocationPage() {
 
               <div className="relative min-h-[220px] bg-white/10 sm:min-h-[360px] lg:min-h-[520px]">
                 <iframe
-                  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d7818.48391752572!2d104.9155739!3d11.5344932!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3109513d047ee727%3A0x8ea23f9513babd9e!2sBravo%20Steakhouse%20Churrascaria!5e0!3m2!1sen!2skh!4v1780715930751!5m2!1sen!2skh"
+                  src={information.googleMapsEmbedUrl}
                   className="absolute inset-0 h-full w-full"
                   width="100%"
                   height="100%"
