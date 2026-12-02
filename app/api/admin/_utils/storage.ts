@@ -99,6 +99,10 @@ function hasR2() {
   return getMissingR2EnvVars().length === 0;
 }
 
+export function normalizeS3ConditionalEtag(etag: string) {
+  return etag.startsWith('"') && etag.endsWith('"') ? etag.slice(1, -1) : etag;
+}
+
 export function getS3Client() {
   if (process.env.NODE_ENV !== 'production' && process.env.ALLOW_REMOTE_STORAGE_IN_DEVELOPMENT !== 'true') return null;
   const { bucket, endpoint, accessKeyId, secretAccessKey, sessionToken } = getR2Env();
@@ -281,7 +285,7 @@ export async function writeBlobJson(
         if (process.env.CONTENT_STORE === 'spaces') {
           if (version.objectExists === true) {
             if (!version.storageEtag) throw new Error('Spaces did not return an object version; refusing an unsafe content save.');
-            conditions.IfMatch = version.storageEtag;
+            conditions.IfMatch = normalizeS3ConditionalEtag(version.storageEtag);
           } else if (version.objectExists === false) {
             conditions.IfNoneMatch = '*';
           } else {

@@ -8,6 +8,7 @@ import {
   isBlobConditionalWriteConflict,
   withBlobWriteLock,
 } from '../app/api/admin/_utils/blobConcurrency'
+import { normalizeS3ConditionalEtag } from '../app/api/admin/_utils/storage'
 
 test('only one simultaneous admin save can use the same content version', async () => {
   let saved: unknown = { title: 'Original' }
@@ -76,4 +77,9 @@ test('identifies S3 conditional-write conflicts without exposing provider detail
   assert.equal(isBlobConditionalWriteConflict({ name: 'PreconditionFailed', $metadata: { httpStatusCode: 412 } }), true)
   assert.equal(isBlobConditionalWriteConflict({ name: 'ConditionalRequestConflict', $metadata: { httpStatusCode: 409 } }), true)
   assert.equal(isBlobConditionalWriteConflict({ name: 'AccessDenied', $metadata: { httpStatusCode: 403 } }), false)
+})
+
+test('normalizes quoted S3 ETags for Spaces conditional writes', () => {
+  assert.equal(normalizeS3ConditionalEtag('"object-version"'), 'object-version')
+  assert.equal(normalizeS3ConditionalEtag('object-version'), 'object-version')
 })

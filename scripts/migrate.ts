@@ -3,7 +3,7 @@ import path from 'node:path'
 import { GetObjectCommand } from '@aws-sdk/client-s3'
 import { createHash } from 'node:crypto'
 import { getDatabase } from '../app/lib/database'
-import { objectStore, inventory, snapshotRemote, snapshotLocal, writeManifest, verifySnapshot, readBytes, rewriteDocuments, targetKey, copyMissingObject, restoreDatabaseSnapshot, type Snapshot } from './migration-lib'
+import { objectStore, inventory, snapshotRemote, snapshotLocal, writeManifest, verifySnapshot, readBytes, rewriteDocuments, targetKey, copyMissingObject, pruneRemoteSnapshots, restoreDatabaseSnapshot, type Snapshot } from './migration-lib'
 
 async function main() {
   const [command, directory] = process.argv.slice(2)
@@ -42,7 +42,10 @@ async function main() {
       for (const file of ['manifest.json', 'manifest.sha256', ...new Set(snapshot.entries.map(e => `objects/${e.hash}`))]) {
         await copyMissingObject(store, `${prefix}/${file}`, await fs.readFile(path.join(dir, file)), 'application/octet-stream')
       }
-      console.log(`Verified private remote backup: ${prefix}`)
+      const retentionDays = Number(process.env.BACKUP_RETENTION_DAYS)
+      if (!Number.isSafeInteger(retentionDays) || retentionDays < 1) throw new Error('Set BACKUP_RETENTION_DAYS to a positive whole number')
+      const prunedSnapshots = await pruneRemoteSnapshots(store, retentionDays, `${prefix}/`)
+      console.log(`Verified private remote backup: ${prefix}; pruned ${prunedSnapshots} expired snapshots`)
     }
   } else if (command === 'schema') {
     if (!apply) throw new Error('Schema requires --apply and target DATABASE_URL')

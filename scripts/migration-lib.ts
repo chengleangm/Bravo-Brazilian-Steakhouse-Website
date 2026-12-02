@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import { promises as fs } from 'node:fs'
 import path from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
-import { S3Client, ListObjectsV2Command, GetObjectCommand, PutObjectCommand } from '@aws-sdk/client-s3'
+import { S3Client, ListObjectsV2Command, GetObjectCommand, PutObjectCommand, DeleteObjectsCommand } from '@aws-sdk/client-s3'
 
 export type ObjectMetadata = { Metadata?: Record<string, string>; CacheControl?: string; ContentDisposition?: string; ContentEncoding?: string; ContentLanguage?: string }
 export type Entry = { key: string; hash: string; size: number; contentType: string; metadata?: ObjectMetadata; origin: 'remote' | 'public' | 'data' }
@@ -49,6 +49,86 @@ export async function inventory(store: ReturnType<typeof objectStore>) {
     token = page.IsTruncated ? page.NextContinuationToken : undefined
   } while (token)
   return objects.sort((a, b) => a.key.localeCompare(b.key))
+}
+
+type SnapshotObject = { key: string; lastModified?: Date }
+
+export function expiredSnapshotPrefixes(
+  objects: SnapshotObject[],
+  cutoff: Date,
+  currentPrefix: string,
+): string[] {
+  const activePrefix = currentPrefix.endsWith('/') ? currentPrefix : `${currentPrefix}/`
+  const snapshots = new Map<string, number>()
+
+  for (const object of objects) {
+    if (!object.key.startsWith('snapshots/')) continue
+    const snapshotName = object.key.slice('snapshots/'.length).split('/')[0]
+    if (!snapshotName) continue
+    const prefix = `snapshots/${snapshotName}/`
+    if (!snapshots.has(prefix)) snapshots.set(prefix, Number.NEGATIVE_INFINITY)
+    const timestamp = object.lastModified?.getTime()
+    if (timestamp !== undefined && Number.isFinite(timestamp)) {
+      snapshots.set(prefix, Math.max(snapshots.get(prefix)!, timestamp))
+    }
+  }
+
+  const newest = [...snapshots.entries()]
+    .filter(([, timestamp]) => Number.isFinite(timestamp))
+    .sort((left, right) => right[1] - left[1])[0]?.[0]
+
+  return [...snapshots.entries()]
+    .filter(([prefix, timestamp]) =>
+      prefix !== activePrefix &&
+      prefix !== newest &&
+      Number.isFinite(timestamp) &&
+      timestamp < cutoff.getTime(),
+    )
+    .map(([prefix]) => prefix)
+    .sort()
+}
+
+export async function pruneRemoteSnapshots(
+  store: ReturnType<typeof objectStore>,
+  retentionDays: number,
+  currentPrefix: string,
+  now = new Date(),
+): Promise<number> {
+  if (!Number.isSafeInteger(retentionDays) || retentionDays < 1) {
+    throw new Error('Backup retention must be a positive whole number of days')
+  }
+  if (!currentPrefix.startsWith('snapshots/')) {
+    throw new Error('Current backup prefix must be within snapshots/')
+  }
+
+  const objects: SnapshotObject[] = []
+  let token: string | undefined
+  do {
+    const page = await store.client.send(new ListObjectsV2Command({
+      Bucket: store.bucket,
+      Prefix: 'snapshots/',
+      ContinuationToken: token,
+    }))
+    for (const item of page.Contents || []) {
+      if (item.Key) objects.push({ key: item.Key, lastModified: item.LastModified })
+    }
+    token = page.IsTruncated ? page.NextContinuationToken : undefined
+  } while (token)
+
+  const cutoff = new Date(now.getTime() - retentionDays * 24 * 60 * 60 * 1000)
+  const expired = expiredSnapshotPrefixes(objects, cutoff, currentPrefix)
+  for (const prefix of expired) {
+    const keys = objects.filter((object) => object.key.startsWith(prefix)).map((object) => object.key)
+    for (let offset = 0; offset < keys.length; offset += 1000) {
+      const batch = keys.slice(offset, offset + 1000)
+      const result = await store.client.send(new DeleteObjectsCommand({
+        Bucket: store.bucket,
+        Delete: { Objects: batch.map((Key) => ({ Key })), Quiet: true },
+      }))
+      if (result.Errors?.length) throw new Error('Failed to remove expired remote backup objects')
+    }
+  }
+  return expired.length
 }
 
 export async function saveBytes(dir: string, bytes: Uint8Array) {

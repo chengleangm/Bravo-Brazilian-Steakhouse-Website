@@ -1,6 +1,7 @@
 # Template: copy to .github/workflows/bravo-backup.yml after reviewing GitHub
 # included minutes/budget, setting secrets, and enabling BRAVO_BACKUPS_ENABLED.
 # No paid DigitalOcean job is needed. Do not assume GitHub usage is unlimited/free.
+# Scheduled runs require this workflow to be on the repository's default branch.
 name: Bravo private Spaces backup
 on:
   workflow_dispatch:
@@ -18,6 +19,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: migration/digitalocean-spaces
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -37,3 +40,4 @@ jobs:
           BACKUP_BUCKET: ${{ secrets.BRAVO_BACKUP_BUCKET }}
           BACKUP_ACCESS_KEY_ID: ${{ secrets.BRAVO_BACKUP_ACCESS_KEY_ID }}
           BACKUP_SECRET_ACCESS_KEY: ${{ secrets.BRAVO_BACKUP_SECRET_ACCESS_KEY }}
+          BACKUP_RETENTION_DAYS: '30'
