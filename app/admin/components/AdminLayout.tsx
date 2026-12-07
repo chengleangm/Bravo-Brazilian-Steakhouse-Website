@@ -165,7 +165,7 @@ const SECTION_HELP: Record<string, { title: string; copy: string; items: string[
   '/admin/contact-information': {
     title: 'Business information',
     copy: 'These shared details are used by the public header, footer, Contact, Location, and reservation links.',
-    items: ['Phone, email, address and opening hours', 'WhatsApp, social links and Google Maps', 'Header and footer logos'],
+    items: ['Phone, email, address and opening hours', 'Messenger, social links and Google Maps', 'Header and footer logos'],
   },
   '/admin/about-content': {
     title: 'About Us content',

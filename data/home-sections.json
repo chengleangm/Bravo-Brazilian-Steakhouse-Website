@@ -67,7 +67,7 @@
     "primaryLabel": "Book Now",
     "primaryHref": "/contact#reservation",
     "secondaryLabel": "Message Us",
-    "secondaryHref": "https://wa.me/85510231121",
+    "secondaryHref": "/contact#reservation",
     "imageKicker": "Tonight at Bravo",
     "imageTitle": "Hot skewers, cold drinks, full tables",
     "bestForLabel": "Best for",

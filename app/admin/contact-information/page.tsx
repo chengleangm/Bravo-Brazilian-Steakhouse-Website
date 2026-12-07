@@ -238,19 +238,7 @@ export default function ContactInformationPage() {
                 <Field label="Email address">
                   <input type="email" className={input} value={information?.emailAddress ?? ''} onChange={(event) => update('emailAddress', event.target.value)} />
                 </Field>
-                <Field label="WhatsApp label">
-                  <input className={input} value={information?.whatsappLabel ?? ''} onChange={(event) => update('whatsappLabel', event.target.value)} />
-                </Field>
-                <div className="sm:col-span-2">
-                  <Field label="WhatsApp link">
-                    <input className={input} value={information?.whatsappHref ?? ''} onChange={(event) => update('whatsappHref', event.target.value)} />
-                  </Field>
-                </div>
-                <div className="sm:col-span-2">
-                  <Field label="Reservation WhatsApp link">
-                    <input className={input} value={information?.reservationWhatsappHref ?? ''} onChange={(event) => update('reservationWhatsappHref', event.target.value)} />
-                  </Field>
-                </div>
+                <p className="text-xs text-[#C7B8A8] sm:col-span-2">Messenger is the primary reservation channel; Telegram is the second option. Edit their destinations under Social links below.</p>
               </div>
               <div className="space-y-3">
                 <p className="text-xs font-black uppercase tracking-wider text-[#C7B8A8]">Phone numbers</p>

@@ -181,7 +181,7 @@ export default function AdminSettingsPage() {
           >
           <Group title="Shared restaurant details">
             <p className="text-sm leading-6 text-[#C7B8A8]">
-              Restaurant identity, contact details, opening hours, social links, WhatsApp, and
+              Restaurant identity, contact details, opening hours, social links, Messenger, and
               public logos are managed in Business Info so they stay consistent across pages.
             </p>
             <a href="/admin/contact-information" className="text-sm font-bold text-[#fd850b] hover:underline">

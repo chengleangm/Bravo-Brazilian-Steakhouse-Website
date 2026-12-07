@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { validCateringContent } from '../../../lib/cateringContent'
 import defaultData from '../../../../data/catering-content.json'
 import { noStoreHeaders, revalidatePublicPages, storageReadErrorResponse, storageWriteErrorResponse, versionedNoStoreHeaders } from '../_utils/cache'
 import { readBlobJsonWithVersion, writeBlobJson } from '../_utils/storage'
@@ -17,6 +18,7 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   try {
     const body = await request.json()
+    if (!validCateringContent(body)) return NextResponse.json({ error: 'Each package needs a name, price, positive minimum guest count and valid included items.' }, { status: 400, headers: noStoreHeaders })
     const etag = await writeBlobJson('catering-content', 'data/catering-content.json', body, request.headers.get('if-match'))
     revalidatePublicPages(['/catering'])
     return NextResponse.json({ ok: true, revalidated: ['/catering'] }, { headers: versionedNoStoreHeaders(etag) })

@@ -52,6 +52,8 @@ const getPromoHighlights = (promo: Promotion) => {
 
 export default function PromotionsPage() {
   const [heroImage, setHeroImage] = useState(DEFAULT_HERO)
+  const [heroShowText, setHeroShowText] = useState(true)
+  const [heroOverlayOpacity, setHeroOverlayOpacity] = useState(0)
   const [promotions, setPromotions] = useState<Promotion[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -59,6 +61,8 @@ export default function PromotionsPage() {
     fetch('/api/admin/events', { cache: 'no-store' })
       .then(r => r.json())
       .then(data => {
+        setHeroShowText(typeof data.heroShowText === 'boolean' ? data.heroShowText : true)
+        setHeroOverlayOpacity(typeof data.heroOverlayOpacity === 'number' ? Math.min(100, Math.max(0, data.heroOverlayOpacity)) : 0)
         if (data.heroImage) setHeroImage(data.heroImage)
         if (data.promotions) setPromotions(data.promotions.filter((p: Promotion) => p.active))
       })
@@ -73,16 +77,18 @@ export default function PromotionsPage() {
       <main>
         {/* Hero */}
         <section
-          className="relative min-h-[55vh] flex items-center justify-center bg-cover bg-center pt-32 pb-16 px-5 text-center text-white"
-          style={{ backgroundImage: `url('${heroImage}')`, backgroundAttachment: 'fixed' }}
+          className="relative mt-16 text-center text-white lg:mt-[100px]"
+          aria-label="Promotions banner"
         >
-          <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-black/80" />
-          <div className="relative z-10">
+          <img src={heroImage} alt="BRAVO promotions banner" className="block h-auto w-full" />
+          <div className="pointer-events-none absolute inset-0 bg-black" style={{ opacity: heroOverlayOpacity / 100 }} />
+          {!heroShowText && <h1 className="sr-only">Promotions</h1>}
+          {heroShowText && <div className="absolute inset-0 z-10 flex flex-col items-center justify-center px-3 py-2">
             <motion.p
               initial={{ opacity: 0, y: -12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5 }}
-              className="mb-4 text-[0.65rem] font-black uppercase tracking-[0.3em] text-[#fd850b]"
+              className="mb-1 sm:mb-4 text-[0.5rem] sm:text-[0.65rem] font-black uppercase tracking-[0.3em] text-[#fd850b]"
             >
               Exclusive Deals
             </motion.p>
@@ -90,7 +96,7 @@ export default function PromotionsPage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.1 }}
-              className="font-black text-5xl md:text-7xl uppercase leading-none drop-shadow-lg"
+              className="font-black text-xl sm:text-4xl md:text-6xl uppercase leading-none drop-shadow-lg"
             >
               PROMOTIONS
             </motion.h1>
@@ -98,11 +104,11 @@ export default function PromotionsPage() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ duration: 0.6, delay: 0.25 }}
-              className="mt-5 text-white/80 text-base md:text-xl max-w-md mx-auto"
+              className="mt-1 sm:mt-5 text-white/80 text-[0.65rem] sm:text-base md:text-xl max-w-md mx-auto"
             >
               Current offers &amp; special deals at BRAVO
             </motion.p>
-          </div>
+          </div>}
         </section>
 
         {/* Promotions List */}

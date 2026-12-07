@@ -1,19 +1,21 @@
 'use client'
 
 import Image from 'next/image'
+import defaultContent from '../../data/catering-content.json'
+import { visiblePackages, type CateringPackage } from '../lib/cateringContent'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Header } from '../components/Header'
 import { Footer } from '../components/Footer'
 import { phoneNumberToHref } from '../lib/footerSettings'
+import { getContactChannels } from '../lib/contactChannels'
 import { useBusinessInformation } from '../lib/useBusinessInformation'
 
 const fadeUp = { hidden: { opacity: 0, y: 28 }, show: { opacity: 1, y: 0 } }
 const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.1 } } }
 const vp = { once: true, amount: 0.15 }
 
-const TELEGRAM_URL = 'https://t.me/BravoReservationsTTP'
 const TELEGRAM_RATE_LIMITED = 'RATE_LIMITED'
 
 async function confirmTelegramAccepted(response: Response) {
@@ -45,41 +47,7 @@ const FEATURES = [
   { icon: 'fa-user-tie',            title: 'Dedicated Specialist',   desc: 'A catering coordinator manages every detail from first contact to final cleanup.' },
 ]
 
-const PACKAGES = [
-  {
-    name: 'Essential',
-    price: '$22.95',
-    svc: '+10% SVC',
-    min: 50,
-    accent: false,
-    features: ['8 grilled meat cuts', '8 hot buffet dishes', 'Salad bar', 'Desserts'],
-  },
-  {
-    name: 'Classic',
-    price: '$26.95',
-    svc: '+10% SVC',
-    min: 40,
-    accent: false,
-    features: ['10 grilled meat cuts', '10 hot buffet dishes', 'Salad bar', 'Desserts'],
-  },
-  {
-    name: 'Premium',
-    price: '$29.95',
-    svc: '+10% SVC',
-    min: 30,
-    accent: true,
-    badge: 'Most Popular',
-    features: ['16 grilled meat cuts', '10 hot buffet dishes', 'Salad bar & cold cuts', 'Desserts'],
-  },
-  {
-    name: 'Deluxe',
-    price: '$39.95',
-    svc: '+10% SVC',
-    min: 30,
-    accent: false,
-    features: ['16 grilled meat cuts', '10 hot buffet dishes', 'Salads, cold cuts & seafood', 'Desserts'],
-  },
-]
+const PACKAGES: CateringPackage[] = defaultContent.packages
 
 const MENU_CARDS = [
   {
@@ -127,6 +95,7 @@ export default function CateringPage() {
   const [heroImage, setHeroImage] = useState(DEFAULT_HERO)
   const [packages, setPackages] = useState(PACKAGES)
   const { information } = useBusinessInformation()
+  const { messengerHref, telegramHref } = getContactChannels(information)
   const mainPhone = information.phoneNumbers[1] ?? information.phoneNumbers[0]
 
   useEffect(() => {
@@ -134,7 +103,7 @@ export default function CateringPage() {
       .then(r => r.json())
       .then(d => {
         if (d.heroImage) setHeroImage(d.heroImage)
-        if (Array.isArray(d.packages)) setPackages(d.packages)
+        if (Array.isArray(d.packages)) setPackages(visiblePackages(d.packages))
       })
       .catch(() => {})
   }, [])
@@ -195,8 +164,8 @@ export default function CateringPage() {
       setDateMonth(''); setDateDay(''); setDateYear('')
     } catch (error) {
       alert(error instanceof Error && error.message === TELEGRAM_RATE_LIMITED
-        ? 'Too many requests were submitted recently. Please wait a moment before trying again, or message us via WhatsApp.'
-        : 'Something went wrong. Please call us or message via WhatsApp.')
+        ? 'Too many requests were submitted recently. Please wait a moment before trying again, or message us via Messenger.'
+        : 'Something went wrong. Please call us or message via Messenger.')
     } finally {
       submittingRef.current = false
       setSubmitting(false)
@@ -237,10 +206,10 @@ export default function CateringPage() {
                 <i className="fa-solid fa-paper-plane mr-2" />
                 Get a Quote
               </a>
-              <a href={information.whatsappHref} target="_blank" rel="noreferrer"
+              <a href={messengerHref} target="_blank" rel="noreferrer"
                 className="inline-flex min-h-12 items-center justify-center border border-white/25 px-7 py-3 text-sm font-black uppercase tracking-[0.14em] text-white transition hover:border-[#fd850b] hover:text-[#fd850b]">
-                <i className="fa-brands fa-whatsapp mr-2" />
-                WhatsApp Us
+                <i className="fa-brands fa-facebook-messenger mr-2" />
+                Messenger Us
               </a>
             </motion.div>
           </motion.div>
@@ -276,7 +245,7 @@ export default function CateringPage() {
             </motion.div>
 
             <motion.div variants={stagger} initial="hidden" whileInView="show" viewport={vp}
-              className="grid grid-cols-2 gap-2.5 sm:gap-5 lg:grid-cols-4 lg:gap-6">
+              className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
               {packages.map((pkg) => (
                 <motion.div key={pkg.name} variants={fadeUp} transition={{ duration: 0.5 }}
                   className={`relative flex flex-col overflow-hidden rounded-xl border-2 bg-[#0d0806] p-3 sm:p-6 ${
@@ -386,12 +355,12 @@ export default function CateringPage() {
 
               {/* Quick contact */}
               <div className="mt-3 space-y-2 sm:mt-8 sm:space-y-2.5">
-                <a href={information.whatsappHref} target="_blank" rel="noreferrer"
+                <a href={messengerHref} target="_blank" rel="noreferrer"
                   className="flex items-center gap-2 rounded border border-white/10 bg-white/5 px-3 py-2 text-xs font-black transition hover:border-[#fd850b]/50 hover:text-[#fd850b] sm:gap-3 sm:px-4 sm:py-3 sm:text-sm">
-                  <i className="fa-brands fa-whatsapp text-[#25D366] text-sm sm:text-base" />
-                  Prefer WhatsApp? Message us directly
+                  <i className="fa-brands fa-facebook-messenger text-[#fd850b] text-sm sm:text-base" />
+                  Prefer Messenger? Message us directly
                 </a>
-                <a href={TELEGRAM_URL} target="_blank" rel="noreferrer"
+                <a href={telegramHref} target="_blank" rel="noreferrer"
                   className="flex items-center gap-2 rounded border border-white/10 bg-white/5 px-3 py-2 text-xs font-black transition hover:border-[#fd850b]/50 hover:text-[#fd850b] sm:gap-3 sm:px-4 sm:py-3 sm:text-sm">
                   <i className="fa-brands fa-telegram text-[#29A8E0] text-sm sm:text-base" />
                   Contact us on Telegram
@@ -516,7 +485,7 @@ export default function CateringPage() {
 
                 <p className="mt-4 text-center text-[0.65rem] text-[#C7B8A8]">
                   Or reach us via{' '}
-                  <a href={information.whatsappHref} target="_blank" rel="noreferrer" className="text-[#fd850b] hover:underline">{information.whatsappLabel}</a>
+                  <a href={messengerHref} target="_blank" rel="noreferrer" className="text-[#fd850b] hover:underline">{'Messenger'}</a>
                   {' '}·{' '}
                   {mainPhone && <a href={phoneNumberToHref(mainPhone)} className="text-[#fd850b] hover:underline">{mainPhone}</a>}
                 </p>

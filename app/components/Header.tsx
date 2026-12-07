@@ -5,13 +5,10 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { phoneNumberToHref } from '../lib/footerSettings'
+import { getContactChannels } from '../lib/contactChannels'
 import { useBusinessInformation } from '../lib/useBusinessInformation'
 
-const telegramLink = {
-  href: 'https://t.me/BravoReservationsTTP',
-  icon: 'fa-brands fa-telegram',
-  label: 'Telegram',
-}
+
 
 const navItems = [
   { href: '/', label: 'Home' },
@@ -29,18 +26,10 @@ export function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const pathname = usePathname()
   const { information, loadFailed } = useBusinessInformation()
+  const { messengerHref, socialLinks: publicSocialLinks } = getContactChannels(information)
   const callPhone = information.phoneNumbers[1] ?? information.phoneNumbers[0]
-  const socialLinks = [
-    ...(loadFailed
-      ? []
-      : information.socialLinks.map(({ href, icon, label }) => ({ href, icon, label }))),
-    ...(loadFailed ? [] : [{
-      href: information.whatsappHref,
-      icon: 'fa-brands fa-whatsapp',
-      label: information.whatsappLabel,
-    }]),
-    telegramLink,
-  ]
+  const socialLinks = loadFailed ? [] : publicSocialLinks
+
 
   useEffect(() => {
     const handleScroll = () => {
@@ -89,12 +78,12 @@ export function Header() {
             )}
             {!loadFailed && (
               <a
-                href={information.whatsappHref}
+                href={messengerHref}
                 target="_blank"
                 rel="noreferrer"
                 className="border-r border-white/15 px-3 transition duration-200 hover:text-white/90"
               >
-                {information.whatsappLabel}
+                {'Messenger'}
               </a>
             )}
             {!loadFailed && <span className="pl-3 text-white/30">{information.addressLabel}</span>}
@@ -147,7 +136,7 @@ export function Header() {
 
           {/* Reservations — full-height gold block */}
           <Link
-            href="/contact#reservation"
+            href={messengerHref}
             className="hidden h-[64px] shrink-0 items-center justify-center bg-[#fd850b] px-8 text-[11px] font-bold tracking-[0.15em] uppercase text-[#120807] transition duration-200 hover:bg-[#e87200] lg:inline-flex"
           >
             Reservations
@@ -207,7 +196,7 @@ export function Header() {
             )
           })}
           <Link
-            href="/contact#reservation"
+            href={messengerHref}
             onClick={() => setIsMobileMenuOpen(false)}
             className="mt-3 inline-flex min-h-[52px] items-center justify-center bg-[#fd850b] px-5 py-4 text-sm font-bold tracking-[0.1em] uppercase text-[#120807]"
           >
