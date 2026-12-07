@@ -6,6 +6,7 @@ import { motion } from 'framer-motion'
 import { Header } from '../components/Header'
 import { Footer } from '../components/Footer'
 import { phoneNumberToHref } from '../lib/footerSettings'
+import { getContactChannels } from '../lib/contactChannels'
 import { useBusinessInformation } from '../lib/useBusinessInformation'
 
 const fadeUp = { hidden: { opacity: 0, y: 32 }, show: { opacity: 1, y: 0 } }
@@ -13,7 +14,6 @@ const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.1 } } }
 const vp = { once: true, amount: 0.2 }
 import styles from './page.module.css'
 
-const TELEGRAM_URL = 'https://t.me/BravoReservationsTTP'
 const TELEGRAM_RATE_LIMITED = 'RATE_LIMITED'
 const RESERVATION_TIMES = [
   '11:00 AM', '11:30 AM', '12:00 PM', '12:30 PM', '1:00 PM', '1:30 PM',
@@ -26,7 +26,7 @@ const DEFAULT_HERO = 'https://images.unsplash.com/photo-1514933651103-005eec06c0
 const FAQS = [
   {
     q: 'How much is the buffet?',
-    a: 'Our pricing depends on the time of day and package selected. Message us on WhatsApp or call for the latest rates — we update them seasonally.',
+    a: 'Our pricing depends on the time of day and package selected. Message us on Messenger or call for the latest rates — we update them seasonally.',
   },
   {
     q: 'Is it all-you-can-eat?',
@@ -38,7 +38,7 @@ const FAQS = [
   },
   {
     q: 'Do you host private events?',
-    a: 'Absolutely. We love hosting celebrations. Message us on WhatsApp to discuss packages for birthdays, corporate dinners, and group bookings.',
+    a: 'Absolutely. We love hosting celebrations. Message us on Messenger to discuss packages for birthdays, corporate dinners, and group bookings.',
   },
   {
     q: 'Any vegetarian options?',
@@ -54,7 +54,7 @@ const FAQS = [
   },
   {
     q: 'How do I make a reservation?',
-    a: 'Use the reservation form on this page, message us on WhatsApp, or call us directly. We\'ll confirm your booking as quickly as possible.',
+    a: 'Use the reservation form on this page, message us on Messenger, or call us directly. We\'ll confirm your booking as quickly as possible.',
   },
 ]
 
@@ -173,6 +173,7 @@ function escapeTelegramHtml(value: string) {
 export default function ContactPage() {
   const [heroImage, setHeroImage] = useState(DEFAULT_HERO)
   const { information, loadFailed: businessInformationLoadFailed } = useBusinessInformation()
+  const { messengerHref, telegramHref, socialLinks: publicSocialLinks } = getContactChannels(information)
 
   useEffect(() => {
     fetch('/api/admin/page-images', { cache: 'no-store' })
@@ -205,7 +206,7 @@ export default function ContactPage() {
     setReservationError('')
     setReservationStatus('idle')
     setReservationFailureMessage('')
-    setReservationWhatsAppUrl('')
+    setReservationMessengerUrl('')
     reservationAcceptedRef.current = false
     if (part === 'month') setResDateMonth(value)
     if (part === 'day') setResDateDay(value)
@@ -235,7 +236,7 @@ export default function ContactPage() {
   const [reservationSubmitting, setReservationSubmitting] = useState(false)
   const [reservationStatus, setReservationStatus] = useState<'idle' | 'sent' | 'failed'>('idle')
   const [reservationFailureMessage, setReservationFailureMessage] = useState('')
-  const [reservationWhatsAppUrl, setReservationWhatsAppUrl] = useState('')
+  const [reservationMessengerUrl, setReservationMessengerUrl] = useState('')
   const reservationSubmittingRef = useRef(false)
   const reservationAcceptedRef = useRef(false)
   const contactSubmittingRef = useRef(false)
@@ -248,7 +249,7 @@ export default function ContactPage() {
     setReservationError('')
     setReservationStatus('idle')
     setReservationFailureMessage('')
-    setReservationWhatsAppUrl('')
+    setReservationMessengerUrl('')
     reservationAcceptedRef.current = false
   }
 
@@ -311,24 +312,8 @@ export default function ContactPage() {
     }
 
     const specialRequests = reservationFormData.message.trim()
-    const whatsappMessage = [
-      'Hello Bravo Brazilian Steakhouse!',
-      '',
-      'I would like to request a table reservation.',
-      '',
-      `Name: ${name}`,
-      `Phone: ${phone}`,
-      `Date: ${formatReservationDate(reservationFormData.date)}`,
-      `Time: ${reservationFormData.time}`,
-      `Guests: ${guests}`,
-      `Special Requests: ${specialRequests || 'None'}`,
-      '',
-      'Please confirm my reservation.',
-      '',
-      'Thank you!',
-    ].join('\n')
-    const whatsappUrl = `${information.reservationWhatsappHref}?text=${encodeURIComponent(whatsappMessage)}`
-    setReservationWhatsAppUrl(whatsappUrl)
+    const messengerUrl = messengerHref
+    setReservationMessengerUrl(messengerUrl)
     setReservationError('')
     setReservationStatus('idle')
     setReservationFailureMessage('')
@@ -352,8 +337,8 @@ export default function ContactPage() {
     } catch (error) {
       setReservationFailureMessage(
         error instanceof Error && error.message === TELEGRAM_RATE_LIMITED
-          ? 'Too many requests were submitted recently. Please wait a moment before retrying, or continue on WhatsApp.'
-          : 'We couldn’t send your reservation request to our team on Telegram. You can retry or send your details through WhatsApp.'
+          ? 'Too many requests were submitted recently. Please wait a moment before retrying, or continue on Messenger.'
+          : 'We couldn’t send your reservation request to our team on Telegram. You can retry or send your details through Messenger.'
       )
       setReservationStatus('failed')
     } finally {
@@ -389,8 +374,8 @@ export default function ContactPage() {
       setContactFormData({ name: '', phone: '', email: '', subject: '', message: '' })
     } catch (error) {
       alert(error instanceof Error && error.message === TELEGRAM_RATE_LIMITED
-        ? 'Too many requests were submitted recently. Please wait a moment before trying again, or message us via WhatsApp.'
-        : 'Something went wrong. Please call us directly or message via WhatsApp.')
+        ? 'Too many requests were submitted recently. Please wait a moment before trying again, or message us via Messenger.'
+        : 'Something went wrong. Please call us directly or message via Messenger.')
     } finally {
       contactSubmittingRef.current = false
       setSubmitting(false)
@@ -410,7 +395,7 @@ export default function ContactPage() {
       value: information.addressLabel,
       href: information.googleMapsUrl,
     },
-    ...information.socialLinks.map((link) => ({
+    ...publicSocialLinks.filter(link => ![messengerHref, telegramHref].includes(link.href)).map((link) => ({
       icon: link.icon,
       label: link.label,
       value: link.value,
@@ -425,16 +410,16 @@ export default function ContactPage() {
         }]
       : []),
     {
-      icon: 'fa-brands fa-whatsapp',
-      label: 'WhatsApp',
+      icon: 'fa-brands fa-facebook-messenger',
+      label: 'Messenger',
       value: 'Message Us',
-      href: information.whatsappHref,
+      href: messengerHref,
     },
     {
       icon: 'fa-brands fa-telegram',
       label: 'Telegram',
       value: 'Reservations',
-      href: TELEGRAM_URL,
+      href: telegramHref,
     },
   ]
 
@@ -446,15 +431,15 @@ export default function ContactPage() {
       icon: 'fa-solid fa-phone',
     })),
     {
-      label: 'WhatsApp',
+      label: 'Messenger',
       value: 'Message us now',
-      href: information.whatsappHref,
-      icon: 'fa-brands fa-whatsapp',
+      href: messengerHref,
+      icon: 'fa-brands fa-facebook-messenger',
     },
     {
       label: 'Telegram',
       value: 'Bravo reservations',
-      href: TELEGRAM_URL,
+      href: telegramHref,
       icon: 'fa-brands fa-telegram',
     },
     {
@@ -549,16 +534,16 @@ export default function ContactPage() {
 
               <div className="mt-3 flex flex-col gap-2 sm:mt-8 sm:flex-row sm:gap-3 lg:flex-col xl:flex-row">
                 <a
-                  href={information.whatsappHref}
+                  href={messengerHref}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center justify-center rounded border border-white/20 px-3 py-2 text-[0.68rem] font-black uppercase tracking-wider transition-all hover:border-orange hover:text-orange sm:px-5 sm:py-3 sm:text-sm"
                 >
-                  <i className="fa-brands fa-whatsapp mr-2"></i>
-                  {information.whatsappLabel}
+                  <i className="fa-brands fa-facebook-messenger mr-2"></i>
+                  {'Messenger'}
                 </a>
                 <a
-                  href={TELEGRAM_URL}
+                  href={telegramHref}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center justify-center rounded border border-white/20 px-3 py-2 text-[0.68rem] font-black uppercase tracking-wider transition-all hover:border-orange hover:text-orange sm:px-5 sm:py-3 sm:text-sm"
@@ -586,9 +571,9 @@ export default function ContactPage() {
 
               {reservationStatus === 'sent' && (
                 <div role="status" className="mb-2 rounded border border-green-500/30 bg-green-900/20 px-3 py-2 text-xs text-green-100">
-                  <p>Your reservation request has been sent to our team. Your table is not yet confirmed. You can also contact us on WhatsApp.</p>
-                  <a href={reservationWhatsAppUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-8 items-center justify-center rounded bg-[#25D366] px-3 py-2 text-xs font-black text-black transition hover:bg-[#4be388]">
-                    <i className="fa-brands fa-whatsapp mr-2" aria-hidden="true" /> Continue on WhatsApp
+                  <p>Your reservation request has been sent to our team. Your table is not yet confirmed. You can also contact us on Messenger.</p>
+                  <a href={reservationMessengerUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-8 items-center justify-center rounded bg-[#fd850b] px-3 py-2 text-xs font-black text-black transition hover:bg-[#ffa23c]">
+                    <i className="fa-brands fa-facebook-messenger mr-2" aria-hidden="true" /> Continue on Messenger
                   </a>
                 </div>
               )}
@@ -596,8 +581,8 @@ export default function ContactPage() {
               {reservationStatus === 'failed' && (
                 <div role="alert" className="mb-2 rounded border border-red-500/30 bg-red-900/20 px-3 py-2 text-xs text-red-200">
                   <p>{reservationFailureMessage}</p>
-                  <a href={reservationWhatsAppUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-8 items-center justify-center rounded bg-[#25D366] px-3 py-2 text-xs font-black text-black transition hover:bg-[#4be388]">
-                    <i className="fa-brands fa-whatsapp mr-2" aria-hidden="true" /> Continue on WhatsApp
+                  <a href={reservationMessengerUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex min-h-8 items-center justify-center rounded bg-[#fd850b] px-3 py-2 text-xs font-black text-black transition hover:bg-[#ffa23c]">
+                    <i className="fa-brands fa-facebook-messenger mr-2" aria-hidden="true" /> Continue on Messenger
                   </a>
                 </div>
               )}

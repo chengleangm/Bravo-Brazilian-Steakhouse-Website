@@ -11,7 +11,8 @@ async function main() {
   await fs.mkdir(root, { recursive: true })
   const db = await PGlite.create(path.join(root, 'db'))
   await db.exec(await fs.readFile('migrations/001_content.sql', 'utf8'))
-  const pg = new PGLiteSocketServer({ db, host: '127.0.0.1', port: 55432, maxConnections: 10 })
+  const databasePort = Number(process.env.DATABASE_PORT || '55432')
+  const pg = new PGLiteSocketServer({ db, host: '127.0.0.1', port: databasePort, maxConnections: 10 })
   await pg.start()
   const etagFor = (data: Buffer) => `"${createHash('md5').update(data).digest('hex')}"`
   const sendPreconditionFailed = (res: import('node:http').ServerResponse) => {
@@ -78,7 +79,8 @@ async function main() {
       res.writeHead(404, { 'Content-Type': 'application/xml' }).end('<Error><Code>NoSuchKey</Code><Message>Missing</Message></Error>')
     }
   })
-  s3.listen(59000, '127.0.0.1', () => console.log('Local test DB :55432 and unsigned S3 fixture :59000 ready'))
+  const s3Port = Number(process.env.FIXTURE_S3_PORT || '59000')
+  s3.listen(s3Port, '127.0.0.1', () => console.log(`Local test DB :${databasePort} and unsigned S3 fixture :${s3Port} ready`))
   async function stop() { s3.close(); await pg.stop(); await db.close(); process.exit(0) }
   process.on('SIGINT', stop)
   process.on('SIGTERM', stop)

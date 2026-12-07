@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Anton, Kantumruy_Pro, Montserrat } from 'next/font/google'
 import './styles/globals.css'
 import { PageTransition } from './components/PageTransition'
-import { WhatsAppFloat } from './components/WhatsAppFloat'
+import { MessengerFloat } from './components/MessengerFloat'
 import { BusinessInformationProvider } from './lib/useBusinessInformation'
 import { siteOrigin, siteIndexable } from './lib/siteConfig'
 
@@ -66,7 +66,7 @@ export default function RootLayout({
           <PageTransition>
             {children}
           </PageTransition>
-          <WhatsAppFloat />
+          <MessengerFloat />
         </BusinessInformationProvider>
       </body>
     </html>

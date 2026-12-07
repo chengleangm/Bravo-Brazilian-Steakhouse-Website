@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion'
 import Image from 'next/image'
 import { useEffect, useState } from 'react'
+import { getContactChannels } from '../lib/contactChannels'
 import { useBusinessInformation } from '../lib/useBusinessInformation'
 
 const DEFAULT_CTA = 'https://images.unsplash.com/photo-1600891964092-4316c288032e?auto=format&fit=crop&w=2000&q=90'
@@ -53,6 +54,7 @@ export function ReservationCTA() {
   const [ctaImage, setCtaImage] = useState(DEFAULT_CTA)
   const [content, setContent] = useState(DEFAULT_CONTENT)
   const { information } = useBusinessInformation()
+  const { messengerHref, telegramHref } = getContactChannels(information)
 
   useEffect(() => {
     fetch('/api/admin/page-images')
@@ -107,11 +109,11 @@ export function ReservationCTA() {
           </div>
 
           <div className="mt-5 flex flex-col gap-2 sm:mt-8 sm:flex-row sm:gap-3">
-            <a href={content.primaryHref} className="inline-flex min-h-9 items-center justify-center gap-2 bg-[#fd850b] px-4 py-2 text-[0.64rem] font-black uppercase text-black shadow-[0_18px_42px_rgba(253,133,11,0.3)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_62px_rgba(253,133,11,0.5)] sm:min-h-12 sm:px-6 sm:py-3 sm:text-sm">
+            <a href={messengerHref} className="inline-flex min-h-9 items-center justify-center gap-2 bg-[#fd850b] px-4 py-2 text-[0.64rem] font-black uppercase text-black shadow-[0_18px_42px_rgba(253,133,11,0.3)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_62px_rgba(253,133,11,0.5)] sm:min-h-12 sm:px-6 sm:py-3 sm:text-sm">
               <i className="fa-solid fa-calendar-check" aria-hidden="true" /> {content.primaryLabel}
             </a>
-            <a href={information.reservationWhatsappHref} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center justify-center gap-2 border border-[#FFF7ED]/50 bg-black/20 px-4 py-2 text-[0.64rem] font-black uppercase text-[#FFF7ED] backdrop-blur transition duration-300 hover:-translate-y-1 hover:border-[#fd850b] hover:bg-[#fd850b] hover:text-black sm:min-h-12 sm:px-6 sm:py-3 sm:text-sm">
-              <i className="fa-brands fa-whatsapp" aria-hidden="true" /> {content.secondaryLabel}
+            <a href={telegramHref} target="_blank" rel="noreferrer" className="inline-flex min-h-9 items-center justify-center gap-2 border border-[#FFF7ED]/50 bg-black/20 px-4 py-2 text-[0.64rem] font-black uppercase text-[#FFF7ED] backdrop-blur transition duration-300 hover:-translate-y-1 hover:border-[#fd850b] hover:bg-[#fd850b] hover:text-black sm:min-h-12 sm:px-6 sm:py-3 sm:text-sm">
+              <i className="fa-brands fa-telegram" aria-hidden="true" /> Telegram
             </a>
           </div>
         </div>

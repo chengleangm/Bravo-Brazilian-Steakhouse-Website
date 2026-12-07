@@ -35,8 +35,6 @@ async function loadFooterSettings(): Promise<{ settings: FooterSettings; etag: s
   settings.emailAddress = businessInformation.emailAddress
   settings.addressLabel = businessInformation.addressLabel
   settings.addressHref = businessInformation.addressHref
-  settings.whatsappLabel = businessInformation.whatsappLabel
-  settings.whatsappHref = businessInformation.whatsappHref
   settings.socialLinks = businessInformation.socialLinks.map(({ label, href, icon }) => ({
     label,
     href,

@@ -17,6 +17,11 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   try {
     const body = await request.json()
+    if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      (body.heroShowText !== undefined && typeof body.heroShowText !== 'boolean') ||
+      (body.heroOverlayOpacity !== undefined && (typeof body.heroOverlayOpacity !== 'number' || !Number.isFinite(body.heroOverlayOpacity) || body.heroOverlayOpacity < 0 || body.heroOverlayOpacity > 100))) {
+      return NextResponse.json({ error: 'Hero text must be on or off, and overlay opacity must be between 0 and 100.' }, { status: 400, headers: noStoreHeaders })
+    }
     const etag = await writeBlobJson('events', 'data/events.json', body, request.headers.get('if-match'))
     revalidatePublicPages(['/promotions'])
     return NextResponse.json({ ok: true, revalidated: ['/promotions'] }, { headers: versionedNoStoreHeaders(etag) })

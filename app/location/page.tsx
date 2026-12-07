@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Header } from '../components/Header'
 import { Footer } from '../components/Footer'
+import { getContactChannels } from '../lib/contactChannels'
 import { useBusinessInformation } from '../lib/useBusinessInformation'
 
 const DEFAULT_BG = 'https://images.unsplash.com/photo-1600891964092-4316c288032e?auto=format&fit=crop&w=1800&q=85'
@@ -11,6 +12,7 @@ const DEFAULT_BG = 'https://images.unsplash.com/photo-1600891964092-4316c288032e
 export default function LocationPage() {
   const [bgImage, setBgImage] = useState(DEFAULT_BG)
   const { information, loadFailed } = useBusinessInformation()
+  const { messengerHref, telegramHref, socialLinks: publicSocialLinks } = getContactChannels(information)
 
   useEffect(() => {
     fetch('/api/admin/page-images', { cache: 'no-store' })
@@ -25,9 +27,9 @@ export default function LocationPage() {
     { label: 'Best For', value: 'Reservations, events, and group dining', icon: 'fa-people-group' },
   ]
   const socialLinks = [
-    ...information.socialLinks.map(({ href, icon, label }) => ({ href, icon, label })),
-    { href: information.whatsappHref, icon: 'fa-brands fa-whatsapp', label: information.whatsappLabel },
-    { href: 'https://t.me/BravoReservationsTTP', icon: 'fa-brands fa-telegram', label: 'Telegram' },
+    ...publicSocialLinks.filter(link => link.href !== messengerHref && link.href !== telegramHref).map(({ href, icon, label }) => ({ href, icon, label })),
+    { href: messengerHref, icon: 'fa-brands fa-facebook-messenger', label: 'Messenger' },
+    { href: telegramHref, icon: 'fa-brands fa-telegram', label: 'Telegram' },
   ]
 
   return (
@@ -90,7 +92,7 @@ export default function LocationPage() {
                   </div>
                   <div className="rounded border border-white/10 bg-black/20 p-2.5 sm:p-4">
                     <p className="text-[0.62rem] font-black uppercase tracking-[0.14em] text-orange sm:text-xs sm:tracking-[0.18em]">Need help?</p>
-                    <p className="mt-1 text-[0.76rem] font-black leading-4 sm:mt-2 sm:text-base sm:leading-6">Call, WhatsApp, Telegram</p>
+                    <p className="mt-1 text-[0.76rem] font-black leading-4 sm:mt-2 sm:text-base sm:leading-6">Call, Messenger, Telegram</p>
                   </div>
                 </div>
 

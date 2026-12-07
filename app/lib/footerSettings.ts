@@ -12,8 +12,6 @@ export type FooterSettings = {
   emailAddress: string
   addressLabel: string
   addressHref: string
-  whatsappLabel: string
-  whatsappHref: string
   telegramLabel: string
   telegramHref: string
   socialLinks: Array<{
@@ -51,10 +49,8 @@ export function createDefaultFooterSettings(): FooterSettings {
     emailAddress: '',
     addressLabel: 'Phnom Penh, Cambodia',
     addressHref: '/contact',
-    whatsappLabel: 'WhatsApp',
-    whatsappHref: 'https://wa.me/85510231121',
     telegramLabel: 'Telegram',
-    telegramHref: 'https://t.me/BravoReservationsTTP',
+    telegramHref: 'https://t.me/BravoBrazilianSteakhouse',
     socialLinks: [
       {
         label: 'Facebook',
@@ -118,6 +114,10 @@ export function isSafeFooterHref(value: unknown): value is string {
   }
 }
 
+export function isWhatsAppLink(link: { label: string; href: string; icon: string }) {
+  return /whatsapp|wa\.me/i.test(`${link.label} ${link.href} ${link.icon}`)
+}
+
 function isSafeFooterImageUrl(value: unknown): value is string {
   if (!isSafeFooterHref(value)) return false
   if (value.startsWith('/')) return true
@@ -152,8 +152,14 @@ function readPhone(value: unknown): value is string {
 function readLinkArray(
   value: unknown,
   maxItems: number,
-  iconRequired: boolean,
-): value is FooterSettings['navigationLinks'] | FooterSettings['socialLinks'] {
+  iconRequired: true,
+): value is FooterSettings['socialLinks']
+function readLinkArray(
+  value: unknown,
+  maxItems: number,
+  iconRequired: false,
+): value is FooterSettings['navigationLinks']
+function readLinkArray(value: unknown, maxItems: number, iconRequired: boolean): boolean {
   if (!Array.isArray(value) || value.length > maxItems) return false
   return value.every((item) => {
     if (!isRecord(item) || !readText(item.label, 80) || !isSafeFooterHref(item.href)) return false
@@ -186,8 +192,6 @@ export function parseFooterSettings(value: unknown): FooterSettings | null {
         !isSafeFooterHref(`mailto:${value.emailAddress}`))) ||
     !readText(value.addressLabel, 120) ||
     !isSafeFooterHref(value.addressHref) ||
-    !readText(value.whatsappLabel, 80) ||
-    !isSafeFooterHref(value.whatsappHref) ||
     !readText(value.telegramLabel, 80) ||
     !isSafeFooterHref(value.telegramHref) ||
     !readLinkArray(value.socialLinks, 10, true) ||
@@ -232,11 +236,9 @@ export function parseFooterSettings(value: unknown): FooterSettings | null {
     emailAddress: value.emailAddress,
     addressLabel: value.addressLabel,
     addressHref: value.addressHref,
-    whatsappLabel: value.whatsappLabel,
-    whatsappHref: value.whatsappHref,
     telegramLabel: value.telegramLabel,
     telegramHref: value.telegramHref,
-    socialLinks: value.socialLinks.map((item) => ({
+    socialLinks: value.socialLinks.filter((item) => !isWhatsAppLink(item)).map((item) => ({
       label: item.label,
       href: item.href,
       icon: item.icon,

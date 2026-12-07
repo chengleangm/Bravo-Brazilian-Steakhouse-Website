@@ -1,5 +1,6 @@
 import {
   createDefaultFooterSettings,
+  isWhatsAppLink,
   isSafeFooterHref,
   parseFooterSettings,
   type FooterSettings,
@@ -31,15 +32,11 @@ export type BusinessInformation = {
   neighborhood: string
   googleMapsUrl: string
   googleMapsEmbedUrl: string
-  whatsappLabel: string
-  whatsappHref: string
-  reservationWhatsappHref: string
   socialLinks: BusinessSocialLink[]
   openingHours: BusinessOpeningHours[]
 }
 
 const DEFAULT_GOOGLE_MAPS_URL = 'https://maps.app.goo.gl/M9Yce1YsMLbfiKqU8'
-const DEFAULT_RESERVATION_WHATSAPP_HREF = 'https://wa.me/85510231121'
 const DEFAULT_GOOGLE_MAPS_EMBED_URL =
   'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d7818.48391752572!2d104.9155739!3d11.5344932!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3109513d047ee727%3A0x8ea23f9513babd9e!2sBravo%20Steakhouse%20Churrascaria!5e0!3m2!1sen!2skh!4v1780715930751!5m2!1sen!2skh'
 
@@ -81,12 +78,6 @@ function isSafeImageUrl(value: unknown): value is string {
   } catch {
     return false
   }
-}
-
-function isSafeWhatsAppUrl(value: unknown): value is string {
-  if (!isSafeHttpsUrl(value)) return false
-  const hostname = new URL(value).hostname.toLowerCase()
-  return hostname === 'wa.me' || hostname === 'api.whatsapp.com'
 }
 
 function isPhoneArray(value: unknown): value is string[] {
@@ -146,9 +137,6 @@ export function createDefaultBusinessInformation(footerValue?: unknown): Busines
     neighborhood: 'Toul Tom Poung, Phnom Penh',
     googleMapsUrl: DEFAULT_GOOGLE_MAPS_URL,
     googleMapsEmbedUrl: DEFAULT_GOOGLE_MAPS_EMBED_URL,
-    whatsappLabel: footer.whatsappLabel,
-    whatsappHref: footer.whatsappHref,
-    reservationWhatsappHref: DEFAULT_RESERVATION_WHATSAPP_HREF,
     socialLinks: footer.socialLinks.map((link) => ({
       ...link,
       value:
@@ -171,11 +159,6 @@ export function parseBusinessInformation(
   defaults: BusinessInformation = createDefaultBusinessInformation(),
 ): BusinessInformation | null {
   if (!isRecord(value)) return null
-
-  const reservationWhatsappHref =
-    'reservationWhatsappHref' in value
-      ? value.reservationWhatsappHref
-      : defaults.reservationWhatsappHref
 
   if (!('phoneNumbers' in value) && 'phoneNumber' in value) {
     if (!readPhone(value.phoneNumber)) return null
@@ -202,9 +185,6 @@ export function parseBusinessInformation(
     !isSafeHttpsUrl(value.googleMapsEmbedUrl) ||
     new URL(value.googleMapsEmbedUrl).hostname !== 'www.google.com' ||
     !new URL(value.googleMapsEmbedUrl).pathname.startsWith('/maps/embed') ||
-    !readText(value.whatsappLabel, 80) ||
-    !isSafeWhatsAppUrl(value.whatsappHref) ||
-    !isSafeWhatsAppUrl(reservationWhatsappHref) ||
     !isSocialLinks(value.socialLinks) ||
     !isOpeningHours(value.openingHours)
   ) {
@@ -223,10 +203,7 @@ export function parseBusinessInformation(
     neighborhood: value.neighborhood,
     googleMapsUrl: value.googleMapsUrl,
     googleMapsEmbedUrl: value.googleMapsEmbedUrl,
-    whatsappLabel: value.whatsappLabel,
-    whatsappHref: value.whatsappHref,
-    reservationWhatsappHref,
-    socialLinks: value.socialLinks.map((link) => ({ ...link })),
+    socialLinks: value.socialLinks.filter((link) => !isWhatsAppLink(link)).map((link) => ({ ...link })),
     openingHours: value.openingHours.map((hours) => ({ ...hours })),
   }
 }

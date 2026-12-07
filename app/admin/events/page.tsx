@@ -19,6 +19,8 @@ type Promotion = {
 }
 type FeaturedPkg = { visible: boolean; title: string; price: string; minGuests: number; includes: string[] }
 type EventsData = {
+  heroShowText?: boolean
+  heroOverlayOpacity?: number
   heroImage: string
   promotions: Promotion[]
   featuredPackage: FeaturedPkg
@@ -270,13 +272,31 @@ export default function AdminEventsPage() {
           <div className="p-5 space-y-3">
             {data.heroImage && (
               <div className="relative overflow-hidden rounded-xl border border-[#D4A373]/15">
-                <img src={data.heroImage} alt="hero" className="h-44 w-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+                <img src={data.heroImage} alt="hero" className="h-auto w-full" />
+                {data.heroOverlayOpacity !== 0 && (
+                  <div className="pointer-events-none absolute inset-0 bg-black" style={{ opacity: (data.heroOverlayOpacity ?? 0) / 100 }} />
+                )}
+                {data.heroShowText !== false && (
+                  <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-3 text-center text-white">
+                    <p className="text-[0.55rem] font-black uppercase tracking-[0.3em] text-[#fd850b] sm:text-xs">Exclusive Deals</p>
+                    <p className="mt-1 text-xl font-black uppercase leading-none sm:mt-2 sm:text-4xl">Promotions</p>
+                    <p className="mt-1 max-w-md text-[0.6rem] text-white/80 sm:mt-3 sm:text-sm">Current offers &amp; special deals at BRAVO</p>
+                  </div>
+                )}
                 <span className="absolute bottom-3 left-3 rounded-lg bg-black/60 px-2 py-1 text-[0.65rem] font-black uppercase tracking-wider text-white backdrop-blur-sm">
                   Current hero
                 </span>
               </div>
             )}
+            <p className="text-xs text-[#C7B8A8]">Recommended banner: 1920 x 720 pixels (8:3). Any image ratio is supported; the full image scales proportionally on desktop, tablet and mobile. Keep embedded text large enough for mobile.</p>
+            <label className="flex items-center gap-2 text-sm text-[#FFF7ED]">
+              <input type="checkbox" checked={data.heroShowText !== false} onChange={e => setData({ ...data, heroShowText: e.target.checked })} />
+              Show automatic hero text
+            </label>
+            <label className="block text-sm text-[#FFF7ED]">
+              Dark overlay: {data.heroOverlayOpacity ?? 0}% (0% disables it)
+              <input aria-label="Dark overlay opacity" type="range" min="0" max="100" step="5" value={data.heroOverlayOpacity ?? 0} onChange={e => setData({ ...data, heroOverlayOpacity: Number(e.target.value) })} className="block w-full accent-[#fd850b]" />
+            </label>
             <input className={input} value={data.heroImage} onChange={e => setData({ ...data, heroImage: e.target.value })} placeholder="Paste image URL…" />
             <div className="flex gap-2">
               <button onClick={() => heroFileRef.current?.click()} disabled={uploading} className={btnSecondary}>
@@ -287,7 +307,7 @@ export default function AdminEventsPage() {
                 if (f) { const url = await uploadFile(f, 'events'); if (url) { const u = { ...data, heroImage: url }; setData(u); save(u) } }
                 e.target.value = ''
               }} />
-              <button onClick={() => save(data)} disabled={saving} className={btnPrimary}>
+              <button aria-label="Save promotions banner settings" onClick={() => save(data)} disabled={saving} className={btnPrimary}>
                 <i className="fa-solid fa-floppy-disk" /> {saving ? 'Saving…' : 'Save'}
               </button>
             </div>
@@ -341,7 +361,7 @@ export default function AdminEventsPage() {
                 value={data.featuredPackage.includes.join('\n')}
                 onChange={e => setData({ ...data, featuredPackage: { ...data.featuredPackage, includes: e.target.value.split('\n') } })} />
             </Field>
-            <button onClick={() => save(data)} disabled={saving} className={btnPrimary}>
+            <button aria-label="Save featured package" onClick={() => save(data)} disabled={saving} className={btnPrimary}>
               <i className="fa-solid fa-floppy-disk" /> {saving ? 'Saving…' : 'Save Package'}
             </button>
           </div>

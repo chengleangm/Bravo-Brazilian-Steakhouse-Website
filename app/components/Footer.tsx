@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { phoneNumberToHref } from '../lib/footerSettings'
+import { getContactChannels } from '../lib/contactChannels'
 import { useBusinessInformation } from '../lib/useBusinessInformation'
 import { useFooterSettings } from '../lib/useFooterSettings'
 
@@ -26,6 +27,7 @@ function ContactItem({ href, icon, label }: { href: string; icon: string; label:
 export function Footer() {
   const { settings, loadFailed } = useFooterSettings()
   const { information, loadFailed: businessInformationLoadFailed } = useBusinessInformation()
+  const { messengerHref, telegramHref, socialLinks: publicSocialLinks } = getContactChannels(information)
   const callPhone = information.phoneNumbers[1] ?? information.phoneNumbers[0]
 
   if (loadFailed || businessInformationLoadFailed) {
@@ -61,12 +63,12 @@ export function Footer() {
         }]
       : []),
     {
-      href: information.whatsappHref,
-      icon: 'fa-brands fa-whatsapp',
-      label: information.whatsappLabel,
+      href: messengerHref,
+      icon: 'fa-brands fa-facebook-messenger',
+      label: 'Messenger',
     },
     {
-      href: settings.telegramHref,
+      href: telegramHref,
       icon: 'fa-brands fa-telegram',
       label: settings.telegramLabel,
     },
@@ -119,7 +121,7 @@ export function Footer() {
             {settings.sectionTitles.social}
           </h3>
           <div className="mt-2 grid gap-1.5 sm:mt-5 sm:gap-3">
-            {information.socialLinks.map((item, index) => (
+            {publicSocialLinks.map((item, index) => (
               <ContactItem key={index} {...item} />
             ))}
           </div>
@@ -184,7 +186,7 @@ export function Footer() {
           &copy; {settings.copyrightYearOverride || new Date().getFullYear()} {information.restaurantName}. {settings.copyrightText}
         </p>
         <div className="flex flex-wrap gap-2.5 sm:gap-4">
-          <Link href={settings.reserveHref} className="transition hover:text-[#fd850b]">
+          <Link href={messengerHref} className="transition hover:text-[#fd850b]">
             {settings.reserveLabel}
           </Link>
           {callPhone && (

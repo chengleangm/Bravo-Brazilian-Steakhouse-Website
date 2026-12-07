@@ -2,40 +2,53 @@
   "heroImage": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=1800&q=85",
   "packages": [
     {
-      "name": "Essential",
-      "price": "$22.95",
+      "name": "Classic BBQ",
+      "price": "$20.50",
       "svc": "+10% SVC",
       "min": 50,
       "accent": false,
       "badge": "",
-      "features": ["8 grilled meat cuts", "8 hot buffet dishes", "Salad bar", "Desserts"]
+      "features": [
+        "10 Brazilian BBQ Selections",
+        "10 Hot Buffet Dishes",
+        "7 Fresh Salad & Fruit Selections",
+        "4 Dessert Selections",
+        "10% Service Charge Applies"
+      ]
     },
     {
-      "name": "Classic",
-      "price": "$26.95",
+      "name": "Premium BBQ",
+      "price": "$25.50",
       "svc": "+10% SVC",
       "min": 40,
-      "accent": false,
-      "badge": "",
-      "features": ["10 grilled meat cuts", "10 hot buffet dishes", "Salad bar", "Desserts"]
-    },
-    {
-      "name": "Premium",
-      "price": "$29.95",
-      "svc": "+10% SVC",
-      "min": 30,
       "accent": true,
       "badge": "Most Popular",
-      "features": ["16 grilled meat cuts", "10 hot buffet dishes", "Salad bar & cold cuts", "Desserts"]
+      "features": [
+        "12 Brazilian BBQ Selections",
+        "10 Hot Buffet Dishes",
+        "9 Fresh Salad & Fruit Selections",
+        "Fresh Seafood – Oysters, Mussels, Shrimp & Salmon",
+        "5 Dessert Selections",
+        "Chocolate Fountain",
+        "10% Service Charge Applies"
+      ]
     },
     {
-      "name": "Deluxe",
-      "price": "$39.95",
+      "name": "Deluxe BBQ",
+      "price": "$28.50",
       "svc": "+10% SVC",
       "min": 30,
       "accent": false,
       "badge": "",
-      "features": ["16 grilled meat cuts", "10 hot buffet dishes", "Salads, cold cuts & seafood", "Desserts"]
+      "features": [
+        "15 Brazilian BBQ Selections",
+        "10 Hot Buffet Dishes",
+        "8 Fresh Salad & Fruit Selections",
+        "Fresh Seafood – Oysters, Mussels & Shrimp",
+        "Brazilian Cheese Bread",
+        "Passion Fruit Mousse & Khmer Desserts",
+        "10% Service Charge Applies"
+      ]
     }
   ]
 }
